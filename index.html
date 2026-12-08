@@ -669,7 +669,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 18h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 20h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -964,11 +964,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var pp = nums(m.pts);
       c.sc = c.sc.map(function(x, r){
         if (!x.all || !x.all.length) return x;
-        // Prudence : seulement parmi les 3 scores les plus probables, à 70 % au moins de la chance du premier,
-        // et seulement si tes scores exacts passés appuient l'estimation (2 exemples proches au moins)
         var best = null, top = x.all.slice().sort(function(a, b){ return b.p - a.p; }), p0 = top[0].p;
-        top.slice(0, 3).forEach(function(y, i){
-          var e = bonusEst(y.score, pp[r]); if (i > 0 && (y.p < 0.7 * p0 || e.n < 2)) return;
+        // Ta règle : on garde le score le plus probable, sauf un 2-1 / 1-2 (le score le plus joué, bonus ~20-25),
+        // remplacé par le meilleur « sans but encaissé » (1-0, 2-0, 0-1, 0-2…) parmi les 4 plus probables, s'il a au moins 60 % de sa chance
+        var g0 = top[0].score.split('-').map(Number), is21 = Math.max(g0[0], g0[1]) === 2 && Math.min(g0[0], g0[1]) === 1;
+        top.slice(0, is21 ? 4 : 1).forEach(function(y, i){
+          var gy = y.score.split('-').map(Number);
+          if (i > 0 && (y.p < 0.6 * p0 || Math.min(gy[0], gy[1]) !== 0)) return;
+          var e = bonusEst(y.score, pp[r]);
           var v = y.p * e.b; if (!best || v > best.v + 1e-9) best = {y:y, v:v, e:e};
         });
         if (!best || best.y.score === x.score) return Object.assign({}, x, {bon:bonusEst(x.score, pp[r])});
@@ -986,7 +989,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     return {o:o, close:close};
   }
   // Bonus de rareté estimé d'un score exact : moyenne de tes bonus réels sur ce score (2 fois au moins), sinon popularité supposée
-  var BONUS_GUESS = {'1-0':40, '2-1':20, '2-0':30, '3-1':50, '3-0':50, '3-2':70, '4-0':70, '4-1':70, '4-2':70, '1-1':20, '0-0':30, '2-2':50, '3-3':100};
+  // Bonus moyens relevés sur MPP (69 scores exacts de LdC J1–J5, déc. 2026)
+  var BONUS_GUESS = {'1-0':43, '2-1':25, '2-0':45, '3-1':50, '3-0':60, '3-2':65, '4-0':60, '4-1':65, '4-2':60, '1-1':20, '0-0':30, '2-2':20, '3-3':100};
   /* Prédicteur de bonus de rareté : tes scores exacts trouvés, rapprochés par score (vainqueur-perdant)
      et par points MPP de l'issue (un 1-0 de gros favori est rare, un 1-0 de match serré est courant).
      Mélangé à la popularité habituelle du score tant qu'il y a peu d'exemples proches. */
