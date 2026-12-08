@@ -959,6 +959,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       if (mx > 0) c.crowdPick = crowd.indexOf(mx);
     }
     c.margin = c.p ? odds.reduce(function(a, o){ return a + 1 / o; }, 0) - 1 : null;
+    // Score conseillé : dans chaque issue, la meilleure « chance du score × bonus estimé » (le bonus ne compte que si le score est exact)
+    if (c.sc){
+      var pp = nums(m.pts);
+      c.sc = c.sc.map(function(x, r){
+        if (!x.all || !x.all.length) return x;
+        // Prudence : seulement parmi les 3 scores les plus probables, à 70 % au moins de la chance du premier,
+        // et seulement si tes scores exacts passés appuient l'estimation (2 exemples proches au moins)
+        var best = null, top = x.all.slice().sort(function(a, b){ return b.p - a.p; }), p0 = top[0].p;
+        top.slice(0, 3).forEach(function(y, i){
+          var e = bonusEst(y.score, pp[r]); if (i > 0 && (y.p < 0.7 * p0 || e.n < 2)) return;
+          var v = y.p * e.b; if (!best || v > best.v + 1e-9) best = {y:y, v:v, e:e};
+        });
+        if (!best || best.y.score === x.score) return Object.assign({}, x, {bon:bonusEst(x.score, pp[r])});
+        return Object.assign({}, x, {score:best.y.score, p:best.y.p, bon:best.e, mp:{score:x.score, p:x.p, bon:bonusEst(x.score, pp[r])}});
+      });
+    }
     return c;
   }
 
@@ -971,15 +987,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   // Bonus de rareté estimé d'un score exact : moyenne de tes bonus réels sur ce score (2 fois au moins), sinon popularité supposée
   var BONUS_GUESS = {'1-0':40, '2-1':20, '2-0':30, '3-1':50, '3-0':50, '3-2':70, '4-0':70, '4-1':70, '4-2':70, '1-1':20, '0-0':30, '2-2':50, '3-3':100};
-  function bonusGuess(sc){
-    var g = String(sc).split('-').map(Number); if (g.length !== 2 || isNaN(g[0])) return 20;
-    var key = Math.max(g[0], g[1]) + '-' + Math.min(g[0], g[1]), seen = [];
+  /* Prédicteur de bonus de rareté : tes scores exacts trouvés, rapprochés par score (vainqueur-perdant)
+     et par points MPP de l'issue (un 1-0 de gros favori est rare, un 1-0 de match serré est courant).
+     Mélangé à la popularité habituelle du score tant qu'il y a peu d'exemples proches. */
+  function bonusHist(){
+    if (bonusHist.c && bonusHist.at === S.savedAt) return bonusHist.c;
+    var L = [];
     MODES.forEach(function(md){ ((S.bilans || {})[md.id] || []).forEach(function(b){ b.matches.forEach(function(m){
       var me = m.mine, rl = m.real;
-      if (me && rl && rl.h !== null && rl.h !== undefined && me.ph === rl.h && me.pa === rl.a && me.bonus && (Math.max(rl.h, rl.a) + '-' + Math.min(rl.h, rl.a)) === key) seen.push(me.bonus);
+      if (!me || !me.bonus || !me.cote) return;
+      if (rl && rl.h !== null && rl.h !== undefined && !(me.ph === rl.h && me.pa === rl.a)) return;
+      L.push({k:Math.max(me.ph, me.pa) + '-' + Math.min(me.ph, me.pa), pts:+me.cote, b:+me.bonus});
     }); }); });
-    if (seen.length >= 2) return Math.round(seen.reduce(function(a, b){ return a + b; }, 0) / seen.length);
-    return BONUS_GUESS[key] || 70;
+    bonusHist.c = L; bonusHist.at = S.savedAt; return L;
+  }
+  function bonusEst(sc, pts){
+    var g = String(sc).split('-').map(Number); if (g.length !== 2 || isNaN(g[0])) return {b:20, n:0};
+    var key = Math.max(g[0], g[1]) + '-' + Math.min(g[0], g[1]), prior = BONUS_GUESS[key] || 70, K = 1.5, sw = 0, sb = 0, n = 0;
+    bonusHist().forEach(function(x){
+      if (x.k !== key) return;
+      var w = pts > 0 ? Math.exp(-Math.pow((pts - x.pts) / 30, 2)) : 1;
+      sw += w; sb += w * x.b; if (w > 0.3) n++;
+    });
+    return {b:Math.round((sb + K * prior) / (sw + K)), n:n};
   }
   function pickLabel(m, o){ return o === 0 ? (m.home || 'Domicile') : o === 1 ? 'Nul' : (m.away || 'Extérieur'); }
 
@@ -1346,6 +1376,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var tp = c.sc[c.best].top;
       lines.push('Scores probables (' + pickLabel(m, c.best) + ') : ' + tp.map(function(x){ return x.score + ' ' + pct(x.p * 100); }).join(' · '));
     }
+    if (c.ev && c.sc && c.sc[c.best].mp){
+      var s1 = c.sc[c.best], s0 = s1.mp;
+      lines.push('🎯 ' + s1.score + ' plutôt que ' + s0.score + ' : ' + pct(s1.p * 100) + ' × bonus ~' + s1.bon.b + ' = ' + nf1.format(s1.p * s1.bon.b) + ' pts, contre ' + pct(s0.p * 100) + ' × ~' + s0.bon.b + ' = ' + nf1.format(s0.p * s0.bon.b) + ' (bonus estimé d\'après tes scores exacts)');
+    }
     if (m.cs && m.cs.bk && c.ev) lines.push('🎯 Scores exacts : cotes ' + m.cs.bk + ' (' + whenLabel(m.cs.at) + ')');
     var spm = m.jn ? spOf(S.mode, m.jn, m) : null;
     if (spm && c.best >= 0){ var adv = String(scoreOf(c, c.best)), sps = spm.ph + '-' + spm.pa;
@@ -1362,12 +1396,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     }
     // Pastille rouge : total « espérance + chance du score × bonus estimé » pour chaque issue
     if (c.ev && c.sc && c.level === 'r'){
-      var tots = [0, 1, 2].map(function(o){ var b = bonusGuess(c.sc[o].score); return {o:o, sc:c.sc[o].score, p:c.sc[o].p, b:b, t:c.ev[o] + c.sc[o].p * b}; });
+      var tots = [0, 1, 2].map(function(o){ var b = bonusEst(c.sc[o].score, nums(m.pts)[o]).b; return {o:o, sc:c.sc[o].score, p:c.sc[o].p, b:b, t:c.ev[o] + c.sc[o].p * b}; });
       var top = tots.reduce(function(a, x){ return x.t > a.t ? x : a; }, tots[0]);
       html += '<div class="tie tot">🎯 Avec le bonus du score exact (estimé) :' + tots.map(function(x){
         return '<div' + (x === top ? ' class="best"' : '') + '>' + (x === top ? '★ ' : '') + '<b>' + esc(pickLabel(m, x.o)) + ' ' + esc(x.sc) + '</b> : ' +
           nf1.format(c.ev[x.o]) + ' + ' + pct(x.p * 100) + ' × ' + x.b + ' = <b>' + nf1.format(x.t) + '</b></div>';
-      }).join('') + '<small>Bonus estimé d\'après tes bilans quand tu as déjà trouvé ce score, sinon selon sa popularité habituelle.</small></div>';
+      }).join('') + '<small>Bonus estimé d\'après les scores exacts que tu as trouvés (même score, points MPP proches), sinon selon sa popularité habituelle.</small></div>';
     }
     card.querySelector('[data-out="note"]').innerHTML = html;
   }
