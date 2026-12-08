@@ -517,10 +517,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @keyframes spShake{25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-2px,1px)}}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion: reduce){#splash{display:none}}
-.lab .labr{display:grid;grid-template-columns:16px minmax(0,1.3fr) minmax(0,1fr) 44px 40px;align-items:center;gap:6px;font-size:13px;padding:3px 0}
+.lab .labr{display:grid;grid-template-columns:16px minmax(0,1.5fr) minmax(0,1fr) 48px;align-items:center;gap:6px;font-size:13px;padding:3px 0}
 .lab .labr i{font-style:normal;opacity:.6}.lab .labr em{font-style:normal}.lab .labr u{display:block;height:8px;border-radius:4px;background:rgba(127,127,127,.18);text-decoration:none;overflow:hidden}
 .lab .labr u s{display:block;height:100%;background:rgba(127,127,127,.6)}.lab .labr.me u s{background:#1D9E75}.lab .labr.me em,.lab .labr.me strong{color:#1D9E75;font-weight:700}
-.lab .labr strong{text-align:right}.lab .labr small{text-align:right;opacity:.65}
+.lab .labr strong{text-align:right}.lab .labr em small{display:block;font-size:11px;opacity:.65;font-weight:400}
 </style>
 </head>
 <body>
@@ -669,7 +669,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 14h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 18h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -3414,28 +3414,41 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   // Labo de stratégies : tes journées rejouées avec des stratégies simples (choix de l'issue seulement, hors bonus et x2)
   function labHTML(md, arr){
-    var ST = [['me', 'Toi'], ['adv', 'Conseil JKD+'], ['fav', 'Favori Pinnacle'], ['home', 'Domicile partout'], ['out', 'Outsider partout'], ['draw', 'Nul partout']];
+    var ST = [['me', 'Toi'], ['adv', 'Conseil JKD+'], ['old', 'Ancienne méthode'], ['fav', 'Favori Pinnacle'], ['home', 'Domicile partout'], ['out', 'Outsider partout'], ['draw', 'Nul partout']];
+    var FIX = ['1-0', '1-1', '0-1'];
     var T = {}, n = 0, js = {}, sp = {n:0, sp:0, me:0, fav:0};
-    ST.forEach(function(x){ T[x[0]] = {p:0, ok:0}; });
+    ST.forEach(function(x){ T[x[0]] = {p:0, ok:0, ex:0, b:0}; });
     arr.forEach(function(b){ b.matches.forEach(function(m){
       if (!m.pts || !m.odds || !(m.best >= 0) || !m.real) return;
       var pts = m.pts.map(Number), od = m.odds.map(Number);
       if (!pts.every(function(x){ return x >= 0; }) || !od.every(function(x){ return x > 1; })) return;
-      var ro = m.real.h !== null && m.real.h !== undefined ? outOf(m.real.h, m.real.a) : (m.real.o >= 0 ? m.real.o : -1);
+      var known = m.real.h !== null && m.real.h !== undefined;
+      var ro = known ? outOf(m.real.h, m.real.a) : (m.real.o >= 0 ? m.real.o : -1);
       if (ro < 0) return;
       n++; js[b.jn] = 1;
       var fav = od.indexOf(Math.min.apply(null, od)), out = pts.indexOf(Math.max.apply(null, pts));
-      var pick = {me:m.mine ? outOf(m.mine.ph, m.mine.pa) : m.best, adv:m.best, fav:fav, home:0, out:out, draw:1};
-      Object.keys(pick).forEach(function(k){ if (pick[k] === ro){ T[k].p += pts[ro]; T[k].ok++; } });
+      var mineSc = m.mine ? m.mine.ph + '-' + m.mine.pa : null;
+      var pick = {me:m.mine ? outOf(m.mine.ph, m.mine.pa) : m.best, adv:m.best, old:m.best, fav:fav, home:0, out:out, draw:1};
+      var sc = {me:mineSc || m.sc, adv:m.sc || FIX[m.best]};
+      Object.keys(pick).forEach(function(k){
+        if (pick[k] !== ro) return;
+        T[k].p += pts[ro]; T[k].ok++;
+        var g = sc[k] || FIX[pick[k]];
+        if (known && g === m.real.h + '-' + m.real.a){
+          T[k].ex++;
+          T[k].b += (mineSc === g && m.mine.bonus) ? +m.mine.bonus : bonusEst(g, pts[ro]).b;
+        }
+      });
       var s2 = spOf(md, b.jn, m);
       if (s2){ sp.n++; if (outOf(s2.ph, s2.pa) === ro) sp.sp += pts[ro]; if (pick.me === ro) sp.me += pts[ro]; if (fav === ro) sp.fav += pts[ro]; }
     }); });
     if (n < 9) return '';
-    var rows = ST.map(function(x){ return {k:x[0], nm:x[1], p:T[x[0]].p, ok:T[x[0]].ok}; }).sort(function(a, b){ return b.p - a.p; });
-    var mx = rows[0].p || 1, jl = Object.keys(js).map(Number).sort(function(a, b){ return a - b; });
-    return '<div class="fav lab"><b>🧪 Labo de stratégies</b><span>tes ' + n + ' matchs avec cotes enregistrées (J' + jl[0] + (jl.length > 1 ? '–J' + jl[jl.length - 1] : '') + ') rejoués avec d\'autres façons de jouer · choix de l\'issue seulement, hors bonus et x2</span>' +
-      rows.map(function(r, i){ return '<span class="labr' + (r.k === 'me' ? ' me' : '') + '"><i>' + (i + 1) + '</i><em>' + r.nm + '</em><u><s style="width:' + Math.round(r.p / mx * 100) + '%"></s></u><strong>' + r.p + '</strong><small>' + r.ok + '/' + n + '</small></span>'; }).join('') +
-      (sp.n ? '<span class="frow">Sur les ' + sp.n + ' matchs où Score Parfait a pronostiqué : Score Parfait <strong>' + sp.sp + '</strong> · toi ' + sp.me + ' · favori ' + sp.fav + '</span>' : '') +
+    var rows = ST.map(function(x){ var t = T[x[0]]; return {k:x[0], nm:x[1], p:t.p, t:Math.round(t.p + t.b), ok:t.ok, ex:t.ex, b:Math.round(t.b)}; }).sort(function(a, b){ return b.t - a.t; });
+    var mx = rows[0].t || 1, jl = Object.keys(js).map(Number).sort(function(a, b){ return a - b; });
+    return '<div class="fav lab"><b>🧪 Labo de stratégies</b><span>tes ' + n + ' matchs avec cotes enregistrées (J' + jl[0] + (jl.length > 1 ? '–J' + jl[jl.length - 1] : '') + ') rejoués avec d\'autres façons de jouer · points de l\'issue + bonus de score exact (le vrai quand tu l\'as eu, sinon estimé), hors x2</span>' +
+      rows.map(function(r, i){ return '<span class="labr' + (r.k === 'me' ? ' me' : '') + '"><i>' + (i + 1) + '</i><em>' + r.nm + '<small>' + r.ok + '/' + n + ' · 🎯 ' + r.ex + (r.b ? ' (+' + r.b + ')' : '') + '</small></em><u><s style="width:' + Math.round(r.t / mx * 100) + '%"></s></u><strong>' + r.t + '</strong></span>'; }).join('') +
+      '<span class="frow">Ancienne méthode : issue du conseil JKD+, score 1-0 / 1-1 / 0-1. Favori, domicile, outsider et nul jouent aussi ces scores-là.</span>' +
+      (sp.n ? '<span class="frow">Sur les ' + sp.n + ' matchs où Score Parfait a pronostiqué (issue seulement) : Score Parfait <strong>' + sp.sp + '</strong> · toi ' + sp.me + ' · favori ' + sp.fav + '</span>' : '') +
       '<span class="note">Une poignée de résultats suffit à inverser des écarts de quelques %, à relire sur une saison.</span></div>';
   }
   function spHTML(md, arr){
