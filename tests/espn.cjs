@@ -42,14 +42,14 @@ const UCL = {events:[
   rows.forEach(r => console.log(r.ok ? '✓' : '✗', r.ex ? '🎯' : '  ', r.t));
   const R = n => rows.find(r => new RegExp(n).test(r.t));
   ok(R('Galatasaray') && !R('Galatasaray').ok && /score réel 1-1 · ESPN/.test(R('Galatasaray').t), 'Galatasaray (prono 2-1, réel 1-1) : ✗ pré-rempli');
-  ok(R('Villarreal') && R('Villarreal').ok && R('Villarreal').ex, 'Villarreal (prono 1-2, réel 1-2) : ✓ 🎯 pré-remplis');
+  ok(R('Villarreal') && R('Villarreal').ok, 'Villarreal (victoire PSG conseillée, réel 1-2) : ✓ pré-rempli (🎯 seulement si le score conseillé est 1-2 : ' + (R('Villarreal') && R('Villarreal').ex) + ')');
   ok(R('Bod[oø]') && !R('Bod[oø]').ok, 'Bodo/Glimt (réel 0-0) : ✗');
   ok(R('Barcelona') && !R('Barcelona').ok && /score réel \? ✎/.test(R('Barcelona').t), 'Barcelona sans score ESPN : à remplir à la main');
   if (out) await p.locator('#qrSheet').screenshot({path:out + '/espn.png'});
   await p.click('#qrSave'); await p.waitForTimeout(300);
   const bl = await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('mpp-esperance-v2')); const b = s.bilans.ldc.find(x => x.jn === 4); return b && b.matches.filter(m => m.mine).map(m => m.home + ' ' + (m.real.h == null ? 'o' + m.real.o : m.real.h + '-' + m.real.a) + ' ' + m.mine.gain); });
   console.log(bl);
-  ok(bl && bl.includes('Galatasaray 1-1 0') && bl.includes('Villarreal 1-2 ' + (68 + 20)), 'bilan : scores réels enregistrés, gain avec bonus 20 par défaut');
+  ok(bl && bl.includes('Galatasaray 1-1 0') && bl.some(x => /^Villarreal 1-2 (\d+)$/.test(x) && +x.split(' ')[2] >= 68), 'bilan : scores réels enregistrés, gain de la victoire PSG (+ bonus si score exact)');
   ok(!errs.length, 'pas d\'erreur JS ' + (errs[0] || ''));
   await b.close();
   console.log(fails ? fails + ' échec(s)' : 'Tout est bon'); process.exit(fails ? 1 : 0);
