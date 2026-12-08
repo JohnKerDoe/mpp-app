@@ -521,6 +521,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .lab .labr i{font-style:normal;opacity:.6}.lab .labr em{font-style:normal}.lab .labr u{display:block;height:8px;border-radius:4px;background:rgba(127,127,127,.18);text-decoration:none;overflow:hidden}
 .lab .labr u s{display:block;height:100%;background:rgba(127,127,127,.6)}.lab .labr.me u s{background:#1D9E75}.lab .labr.me em,.lab .labr.me strong{color:#1D9E75;font-weight:700}
 .lab .labr strong{text-align:right}.lab .labr em small{display:block;font-size:11px;opacity:.65;font-weight:400}
+.assocq{margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.assocq .aq{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.assocq .aq span{flex:1 1 100%}
+.assocq .aq button{flex:1;padding:6px 8px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -669,7 +672,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 20h00 (2)</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 20h40</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2003,7 +2006,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
 
   function applyEvents(events){
-    var all = cur(), list = all.filter(function(m){ return matchState(m) === 'pre'; }), linked = [], used = [], res = {updated:0, notes:[], pre:list.length};
+    var all = cur(), list = all.filter(function(m){ return matchState(m) === 'pre'; }), linked = [], used = [], res = {updated:0, notes:[], pre:list.length, ask:[]};
     var frozen = 0;
     var setOdds = function(m, ev, odds){
       if (matchState(m) !== 'pre'){ frozen++; return; }   // match commencé : les cotes d'avant-match restent
@@ -2052,8 +2055,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         var ev = cands[0], odds = pinOdds(ev);
         used.push(ev); linked.push(m);
         if (odds){
-          setOdds(m, ev, odds);
-          res.notes.push(m.home + ' – ' + m.away + ' : associé à « ' + ev.home_team + ' – ' + ev.away_team + ' » (noms différents), vérifie que c\'est le bon match.');
+          // Rapprochement de noms différents : demandé une seule fois, puis retenu (✓ ou ✗)
+          var ak = assocKey(m, ev), dec = (S.assoc || {})[ak];
+          if (dec === 'ok') setOdds(m, ev, odds);
+          else if (dec !== 'no') res.ask.push({m:m, ev:ev, key:ak, apply:function(m, ev, odds){ return function(){ setOdds(m, ev, odds); }; }(m, ev, odds)});
         } else {
           res.notes.push(m.home + ' – ' + m.away + ' : reçu sous le nom « ' + ev.home_team + ' – ' + ev.away_team + ' », mais pas encore de cote Pinnacle.');
         }
@@ -2066,6 +2071,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       all.sort(function(a, b){ return Date.parse(a.ts) - Date.parse(b.ts); });
     }
     return res;
+  }
+
+  function assocKey(m, ev){ return [S.mode, canon(m.home), canon(m.away), canon(ev.home_team), canon(ev.away_team)].join('|'); }
+  // Question posée la première fois qu'un match est rapproché sous d'autres noms
+  function askAssoc(list){
+    if (!list.length) return;
+    var box = document.createElement('div'); box.className = 'assocq';
+    box.innerHTML = '<b>C\'est bien le même match ?</b>' + list.map(function(q, i){
+      return '<div class="aq" data-i="' + i + '"><span>' + esc(q.m.home + ' – ' + q.m.away) + ' = « ' + esc(q.ev.home_team + ' – ' + q.ev.away_team) + ' »</span>' +
+        '<button type="button" data-a="ok">✓ Oui</button><button type="button" data-a="no">✗ Non</button></div>';
+    }).join('');
+    box.addEventListener('click', function(e){
+      var bt = e.target.closest('button[data-a]'); if (!bt) return;
+      var row = bt.closest('.aq'), q = list[+row.dataset.i];
+      S.assoc = S.assoc || {}; S.assoc[q.key] = bt.dataset.a;
+      if (bt.dataset.a === 'ok') q.apply();
+      row.innerHTML = '<span>' + esc(q.m.home + ' – ' + q.m.away) + (bt.dataset.a === 'ok' ? ' : ✓ retenu, cotes appliquées.' : ' : ✗ ignoré, je ne l\'associerai plus.') + '</span>';
+      renderAll(); save();
+      if (!box.querySelector('button')) setTimeout(function(){ status(''); }, 1500);
+    });
+    $('impStatus').appendChild(box); $('impBox').hidden = false;
+    $('impBox').classList.add('warn'); $('impBox').classList.remove('ok'); clearTimeout(statusTimer);
   }
 
   // kind : 'ok' (vert, s'efface tout seul) · 'warn' (orange, reste affiché) · rien (message neutre, en cours)
@@ -2154,11 +2181,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         var res = applyEvents(events);
         if (res.updated){ S.lastImport = S.lastImport || {}; S.lastImport[S.mode] = new Date().toISOString(); }
         var p = function(n, w){ return n + ' ' + w + (n > 1 ? 's' : ''); };
-        var lines = [mode.name + ' : cotes mises à jour pour ' + p(res.updated, 'match') + ' sur ' + res.pre + ' à venir.'];
+        var lines = [mode.name + ' : cotes mises à jour pour ' + p(res.updated, 'match') + ' sur ' + res.pre + ' à venir' + (res.ask.length ? ' (' + res.ask.length + ' en attente de ta réponse)' : '') + '.'];
         res.notes.forEach(function(t){ lines.push('• ' + t); });
         if (viaOP) lines.push('Cotes Pinnacle récupérées via OddsPapi (The Odds API : ' + viaOP + ').');
         else if (left !== null) lines.push('Crédits restants : ' + left + '.');
-        status(lines.join('\n'), res.updated >= res.pre && !res.notes.length ? 'ok' : 'warn');
+        status(lines.join('\n'), res.updated + res.ask.length >= res.pre && !res.notes.length ? 'ok' : 'warn');
+        askAssoc(res.ask);
         renderAll(); save();
       }
     } catch (e) {
@@ -4251,6 +4279,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var meSrc = (Date.parse(a.meAt) || 0) >= (Date.parse(b.meAt) || 0) ? a : b;
       if (Object.keys(j).length || meSrc.me) out.league[md.id] = {me:meSrc.me || '', meAt:meSrc.meAt || null, j:j, seed:(a.seed || b.seed) ? 1 : undefined};
     });
+    out.assoc = Object.assign({}, rem.assoc || {}, loc.assoc || {});   // rapprochements de noms validés / refusés
     out.dataAt = out.dataAt || {}; out.bilans = out.bilans || {}; out.archive = out.archive || {}; out.x2 = out.x2 || {}; out.bDel = out.bDel || {};
     MODES.forEach(function(md){
       var id = md.id, ra = (rem.dataAt || {})[id] || 0, la = (loc.dataAt || {})[id] || 0;
