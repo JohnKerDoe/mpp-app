@@ -31,7 +31,7 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
   await p.screenshot({path:'/tmp/erg-auj.png'});
   const tChg = await p.$$eval('#todayList li[data-tm="ldc"]', l => l.map(x => x.dataset.k + (x.classList.contains('chg') ? '*' : '')));
   const acc = await p.evaluate(() => getComputedStyle(document.body).getPropertyValue('--acc').trim());
-  ok(/^#c2410c$/i.test(acc), 'couleur propre à Auj. (' + acc + ')');
+  ok(/^#b98a00$/i.test(acc), 'couleur propre à Auj. : or (' + acc + ')');
   ok(/1 prono modifié/.test(await p.$eval('#todayChg', e => e.textContent)), 'ligne des changements : ' + await p.$eval('#todayChg', e => e.textContent));
   await p.click('#tabs button[data-mode="ldc"]'); await p.waitForTimeout(300);
   const rChg = await p.$$eval('#recapList li[data-k]', l => l.map(x => x.dataset.k + (x.classList.contains('chg') ? '*' : '')));

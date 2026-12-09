@@ -82,8 +82,8 @@ html[data-theme="dark"] body[data-mode="l1"]{--bg:#0C1633}
 html[data-theme="dark"] body[data-mode="l2"]{--bg:#08201A}
 html[data-theme="dark"] body[data-mode="ldc"]{--bg:#160F2E}
 html[data-theme="dark"] body[data-mode="ldc"]{--acc:#4A27A8}
-body.vt[data-mode]{--acc:#C2410C;--bg:#FFEEE2}
-html[data-theme="dark"] body.vt[data-mode]{--acc:#D9561C;--bg:#26140A}
+body.vt[data-mode]{--acc:#B98A00;--bg:#FFF6DC}
+html[data-theme="dark"] body.vt[data-mode]{--acc:#C99700;--bg:#221B06}
 #todayChg{font-size:13px;color:var(--ink-2);margin:-4px 0 8px}
 html,body{transition:background-color .2s}
 .lg-l1{--lgc:#1A5BFF;--lgt:#fff}
@@ -686,7 +686,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 14h15</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 14h45</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -1804,9 +1804,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     document.body.classList.toggle('vt', TODAY);
     if (TODAY) renderToday();
     applyTheme();
-    document.documentElement.style.backgroundColor = TODAY ? (theme() === 'dark' ? '#26140A' : '#FFEEE2') : BGS[theme()][S.mode];
+    document.documentElement.style.backgroundColor = TODAY ? (theme() === 'dark' ? '#221B06' : '#FFF6DC') : BGS[theme()][S.mode];
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', TODAY ? '#C2410C' : ACC[S.mode]);
+    if (tc) tc.setAttribute('content', TODAY ? '#B98A00' : ACC[S.mode]);
     renderTabs();
     var list = cur(), html = '', prev = null;
     list.forEach(function(m, i){
