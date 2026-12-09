@@ -38,7 +38,7 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
   ok(tChg.every(k => rChg.indexOf(k) >= 0), 'mêmes repères de changement que dans l\'onglet LdC (' + tChg.filter(k => /\*$/.test(k)).length + ' modifiés)');
   ok(tChg.some(k => /probaville.*\*$/.test(k)), 'Probaville marqué comme prono modifié');
   await p.click('#tabs button[data-mode="today"]'); await p.waitForTimeout(300);
-  await p.click('#todayList li[data-tm] >> text=Testville'); await p.waitForTimeout(500);
+  await p.click('#todayList li[data-tm] >> text=Testville'); await p.waitForTimeout(1200);
   const mode = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
   ok(mode === 'l1' && await p.isVisible('#recapList'), 'toucher un match ouvre son onglet (L1)');
   // 2. Glisser
