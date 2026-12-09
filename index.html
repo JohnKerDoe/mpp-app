@@ -82,6 +82,9 @@ html[data-theme="dark"] body[data-mode="l1"]{--bg:#0C1633}
 html[data-theme="dark"] body[data-mode="l2"]{--bg:#08201A}
 html[data-theme="dark"] body[data-mode="ldc"]{--bg:#160F2E}
 html[data-theme="dark"] body[data-mode="ldc"]{--acc:#4A27A8}
+body.vt[data-mode]{--acc:#C2410C;--bg:#FFEEE2}
+html[data-theme="dark"] body.vt[data-mode]{--acc:#D9561C;--bg:#26140A}
+#todayChg{font-size:13px;color:var(--ink-2);margin:-4px 0 8px}
 html,body{transition:background-color .2s}
 .lg-l1{--lgc:#1A5BFF;--lgt:#fff}
 .lg-l2{--lgc:#1DBF97;--lgt:#0B2A22}
@@ -587,6 +590,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   <section class="recap" id="todaySec">
     <h2 class="day"><span id="todayTitle">Aujourd'hui</span></h2>
+    <p id="todayChg"></p>
     <ul id="todayList"></ul>
   </section>
 
@@ -682,7 +686,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 13h30</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 13h45</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -1707,21 +1711,33 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var today = dayKey(now), target = all.some(function(x){ return dayKey(x.ko) === today; }) ? today : null;
     if (target === null){ var fut = all.filter(function(x){ return x.ko > now; }).sort(function(a, b){ return a.ko - b.ko; })[0]; if (fut) target = dayKey(fut.ko); }
     var rows = all.filter(function(x){ return dayKey(x.ko) === target; }).sort(function(a, b){ return a.ko - b.ko || MODES.indexOf(a.md) - MODES.indexOf(b.md); });
-    var html = '', prevT = null;
+    var html = '', prevT = null, nP = 0, nL = 0;
     rows.forEach(function(x){
       S.mode = x.md.id;
       var c; try { c = calc(x.m); } catch (e) { c = {}; }
       var st = matchState(x.m), t = new Date(x.ko), hh = ('0' + t.getHours()).slice(-2) + 'h' + ('0' + t.getMinutes()).slice(-2);
       if (hh !== prevT){ html += '<li class="rsep" aria-hidden="true">' + hh + '</li>'; prevT = hh; }
-      var sc = c.ev ? scoreOf(c, c.best) : '?', lv = c.level || '';
+      var sc = c.ev ? scoreOf(c, c.best) : '?', lv = c.level || '', tag = '', ch = null;
+      // Changement au dernier import (comme dans l'onglet de la compétition) : prono, force ou score
+      if (c.ev && st === 'pre'){
+        try {
+          var b0 = baseline(x.m), bc = b0 ? calcFrom(b0.odds, b0.pts, b0.tot) : null; ch = change(c, bc, x.m);
+          if (ch === 'pick'){ var osc = ''; try { osc = bc.sc ? scoreOf(bc, bc.best) : ''; } catch (e) {} tag = '<span class="why">' + (osc || ['1','N','2'][bc.best]) + ' → ' + sc + '</span>'; nP++; }
+          else if (ch === 'level'){ tag = '<span class="why"><i class="dot ' + bc.level + '"></i> → <i class="dot ' + c.level + '"></i></span>'; nL++; }
+          var scg = x.m.scChg; if (ch !== 'pick' && scg && scg.to === sc) tag += '<span class="why">' + scg.from + ' → ' + scg.to + (scg.src === 'cs' ? ' 🎯' : '') + '</span>';
+        } catch (e) {}
+      }
       var q = x.m.qr, lb = st === 'live' ? '<span class="lb live"><span class="ldot" style="background:#fff"></span>LIVE</span>' : st === 'done' ? '<span class="lb done">' + (!q ? 'FIN' : q.ex ? '🎯 +' + q.bonus : q.ok ? '✓' : '✗') + '</span>' : '';
-      html += '<li data-tm="' + x.md.id + '" data-k="' + esc(mkey(x.m)) + '" role="button" tabindex="0"' + (st !== 'pre' ? ' class="' + st + '"' : '') + '><span class="rm"><span class="mt"><span class="tpill ' + x.md.id + '">' + x.md.short + '</span>' +
-        '<span class="' + (c.best === 0 ? 'win lv-' + lv : '') + '">' + esc(x.m.home) + '</span><span class="sc lv-' + lv + '">' + sc + '</span><span class="' + (c.best === 2 ? 'win lv-' + lv : '') + '">' + esc(x.m.away) + '</span></span></span>' +
+      var cls = [st !== 'pre' ? st : '', tag ? 'chg' : ''].join(' ').trim();
+      html += '<li data-tm="' + x.md.id + '" data-k="' + esc(mkey(x.m)) + '" role="button" tabindex="0"' + (cls ? ' class="' + cls + '"' : '') + '><span class="rm"><span class="mt"><span class="tpill ' + x.md.id + '">' + x.md.short + '</span>' +
+        '<span class="' + (c.best === 0 ? 'win lv-' + lv : '') + '">' + esc(x.m.home) + '</span><span class="sc lv-' + lv + '">' + sc + '</span><span class="' + (c.best === 2 ? 'win lv-' + lv : '') + '">' + esc(x.m.away) + '</span>' + tag + '</span></span>' +
         '<span class="rp">' + lb + (c.ev ? '<em>' + nf1.format(c.ev[c.best]) + ' pts</em>' : '') + '</span></li>';
     });
     S.mode = keep;
     var lbl = target === today ? 'Aujourd\'hui' : target === null ? 'Aucun match à venir' : 'Prochain jour de match · ' + new Date(Math.floor(target / 1e4), Math.floor(target / 100) % 100, target % 100).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
     $('todayTitle').textContent = lbl;
+    $('todayChg').innerHTML = !rows.length ? '' : (nP || nL) ? '🔄 ' + (nP ? '<b>' + nP + ' prono' + (nP > 1 ? 's' : '') + ' modifié' + (nP > 1 ? 's' : '') + '</b>' : '') +
+      (nP && nL ? ' · ' : '') + (nL ? nL + ' force' + (nL > 1 ? 's' : '') + ' modifiée' + (nL > 1 ? 's' : '') : '') : '✅ aucun changement depuis le dernier relevé de cotes';
     $('todayList').innerHTML = html || '<li class="empty">Aucun match enregistré pour ce jour.</li>';
   }
   function openToday(li){
@@ -1787,9 +1803,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     document.body.classList.toggle('vt', TODAY);
     if (TODAY) renderToday();
     applyTheme();
-    document.documentElement.style.backgroundColor = BGS[theme()][S.mode];
+    document.documentElement.style.backgroundColor = TODAY ? (theme() === 'dark' ? '#26140A' : '#FFEEE2') : BGS[theme()][S.mode];
     var tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute('content', ACC[S.mode]);
+    if (tc) tc.setAttribute('content', TODAY ? '#C2410C' : ACC[S.mode]);
     renderTabs();
     var list = cur(), html = '', prev = null;
     list.forEach(function(m, i){

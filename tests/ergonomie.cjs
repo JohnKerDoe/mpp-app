@@ -6,7 +6,8 @@ const APP = 'file://' + path.resolve(__dirname, '..', 'index.html');
 const st = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).state;
 let fails = 0; const ok = (c, msg) => { console.log((c ? 'OK  ' : 'ÉCHEC ') + msg); if (!c) fails++; };
 // Matchs du jour fabriqués : un en L1 à 21h00, un en LdC à 18h45 (aujourd'hui), pour que le test marche n'importe quel jour
-const d = new Date(); const at = (h, m) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).toISOString();
+const d = new Date(); const eod = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59).getTime();
+const rel = min => new Date(Math.min(Date.now() + min * 6e4, eod - (90 - min) * 6e4)).toISOString();   // plus tard aujourd'hui (test à lancer avant ~22h)
 const base = (st.data.ldc && st.data.ldc[0]) || (st.data.l1 && st.data.l1[0]) || (st.data.l2 && st.data.l2[0]);
 const DJ = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], MO = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); const t = new Date(ts); delete m.qr; delete m.real; delete m.score;
@@ -18,16 +19,25 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
   await ctx.route('https://**/*', r => r.fulfill({status:404, body:'{}'}));
   await p.addInitScript(([s, a, c]) => { if (localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s));
     s.data.l1 = (s.data.l1 || []).concat([a]); s.data.ldc = (s.data.ldc || []).concat([c]); s.mode = 'l2'; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); },
-    [st, mk('Testville', 'Essai FC', at(21, 0)), mk('Probaville', 'Real Test', at(18, 45))]);
+    [st, mk('Testville', 'Essai FC', rel(80)), Object.assign(mk('Probaville', 'Real Test', rel(40)), {snap:{odds:[6, 4.5, 1.5], pts:[150, 60, 40], tot:base.tot, at:'2026-01-01T00:00:00Z'}, prev:null, odds:['1.5', '4.5', '6'], pts:['40', '60', '150']})]);
   await p.goto(APP); await p.waitForTimeout(2000);
   // 1. Vue Auj.
   await p.click('#tabs button[data-mode="today"]'); await p.waitForTimeout(300);
   const t = await p.$eval('#todayTitle', e => e.textContent);
   const rows = await p.$$eval('#todayList li[data-tm]', l => l.map(x => x.dataset.tm + ':' + x.textContent));
   const iL = rows.findIndex(r => /Testville/.test(r)), iC = rows.findIndex(r => /Probaville/.test(r));
-  ok(t === "Aujourd'hui" && iL >= 0 && iC >= 0 && iC < iL && /^ldc/.test(rows[iC]) && /^l1/.test(rows[iL]), 'Auj. : ' + rows.length + ' matchs, LdC 18h45 avant L1 21h00');
+  ok(t === "Aujourd'hui" && iL >= 0 && iC >= 0 && iC < iL && /^ldc/.test(rows[iC]) && /^l1/.test(rows[iL]), 'Auj. : ' + rows.length + ' matchs, LdC avant L1 (ordre des heures)');
   ok(await p.isVisible('#todaySec') && !(await p.isVisible('#recapList')) && !(await p.isVisible('.panel')), 'seule la liste du jour est affichée');
   await p.screenshot({path:'/tmp/erg-auj.png'});
+  const tChg = await p.$$eval('#todayList li[data-tm="ldc"]', l => l.map(x => x.dataset.k + (x.classList.contains('chg') ? '*' : '')));
+  const acc = await p.evaluate(() => getComputedStyle(document.body).getPropertyValue('--acc').trim());
+  ok(/^#c2410c$/i.test(acc), 'couleur propre à Auj. (' + acc + ')');
+  ok(/1 prono modifié/.test(await p.$eval('#todayChg', e => e.textContent)), 'ligne des changements : ' + await p.$eval('#todayChg', e => e.textContent));
+  await p.click('#tabs button[data-mode="ldc"]'); await p.waitForTimeout(300);
+  const rChg = await p.$$eval('#recapList li[data-k]', l => l.map(x => x.dataset.k + (x.classList.contains('chg') ? '*' : '')));
+  ok(tChg.every(k => rChg.indexOf(k) >= 0), 'mêmes repères de changement que dans l\'onglet LdC (' + tChg.filter(k => /\*$/.test(k)).length + ' modifiés)');
+  ok(tChg.some(k => /probaville.*\*$/.test(k)), 'Probaville marqué comme prono modifié');
+  await p.click('#tabs button[data-mode="today"]'); await p.waitForTimeout(300);
   await p.click('#todayList li[data-tm] >> text=Testville'); await p.waitForTimeout(500);
   const mode = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
   ok(mode === 'l1' && await p.isVisible('#recapList'), 'toucher un match ouvre son onglet (L1)');
