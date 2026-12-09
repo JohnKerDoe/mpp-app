@@ -621,6 +621,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   </div>
   <div class="improw">
     <button class="btn" id="qShot" type="button">📷 Points</button>
+    <button class="btn ghost" id="qPaste" type="button">📋 MPP</button>
     <button class="btn ghost" id="fetchCS" type="button">🎯 Scores</button>
     <button class="btn ghost" id="fetchOdds" type="button">🔄 Cotes</button>
   </div>
@@ -672,7 +673,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 11h00b</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 12h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -714,6 +715,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </details>
       <textarea id="bxText" rows="3" placeholder="Colle ici le résultat du favori (JKDBONUS1…)" style="width:100%;margin-top:8px"></textarea>
       <div class="row" style="margin-top:6px"><button class="btn2" id="bxImport" type="button">Importer des bonus</button></div>
+    </section>
+
+    <h3>Points MPP (favori)</h3>
+    <section class="grp">
+      <p class="note">Lit les points 1/N/2 de la prochaine journée directement sur MPP, sans capture.</p>
+      <div class="row" style="margin-top:8px"><button class="btn2" id="bpCopy" type="button">📋 Copier le favori des points</button></div>
+      <details style="margin-top:6px"><summary class="note">Comment l'installer et l'utiliser</summary>
+        <p class="note">1. Touche « Copier le favori des points ». 2. Dans Chrome, crée un favori nommé <b>jkdpoints</b> et colle le texte copié à la place de l'adresse. 3. Sur mpp.football, ouvre « Mes pronos » sur la bonne compétition, tape <b>jkdpoints</b> dans la barre d'adresse et choisis le favori. 4. Touche « Copier J… », puis dans JKD+, sur l'onglet de la même ligue : <b>📋 MPP</b> en bas.</p>
+      </details>
     </section>
 
     <h3>Scores réels (ESPN)</h3>
@@ -2117,12 +2127,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   // ---------- Bonus MPP : favori magique + import ----------
   var BX_CODE = "(async()=>{if(!/mpp\\.football$/.test(location.hostname))return void alert(\"Ouvre mpp.football (connecté) puis relance le favori.\");if(window.__jkdRun)return;window.__jkdRun=1;const e=\"jkd-bonus-next\",t={l1:2640683,l2:2640992,ldc:2685460};let o={};try{o=JSON.parse(localStorage.getItem(e)||\"{}\")}catch(e){}const n=e=>new Promise((t=>setTimeout(t,e))),r=document.createElement(\"div\");r.style.cssText=\"position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;background:#111;color:#fff;font:14px sans-serif;padding:12px;border-radius:12px;border:2px solid #2d6;max-height:60vh;overflow:auto\",r.innerHTML='<b>JKD+ · récolte des bonus</b><div id=\"jkdS\">Démarrage…</div>',document.body.appendChild(r);const i=document.createElement(\"iframe\");i.style.cssText=\"position:fixed;left:-5000px;top:0;width:420px;height:900px\",document.body.appendChild(i);const l=[];let a=0;async function s(e){i.src=\"/scoresheet/mpp_championship_match_\"+e+\"?tab=forecasts\",await n(2500);const t=i.contentWindow,o=i.contentDocument,r=e=>{const o=e.getBoundingClientRect(),n={bubbles:!0,cancelable:!0,clientX:o.x+o.width/2,clientY:o.y+o.height/2,pointerId:1,pointerType:\"mouse\",button:0};[\"pointerdown\",\"mousedown\",\"pointerup\",\"mouseup\",\"click\"].forEach((o=>e.dispatchEvent(new(o.startsWith(\"pointer\")?t.PointerEvent:t.MouseEvent)(o,n))))},l=e=>[...o.querySelectorAll(\"div\")].filter((t=>e.test((t.innerText||\"\").trim())&&0===t.children.length))[0],a=()=>o.body.innerText.split(\"\\n\").map((e=>e.trim())).filter(Boolean);let s=[],c=-1;for(let e=0;e<30&&(s=a(),c=s.indexOf(\"Terminé\"),!(c>=0&&l(/^\\d+ joueurs$/)))&&!(s.some((e=>/^J\\.\\d+$/.test(e)))&&e>12);e++)await n(300);if(c<0)return s.some((e=>/^J\\.\\d+$/.test(e)))?\"wait\":\"none\";const d=l(/^\\d+ joueurs$/);if(d&&!/^\\d{6,}/.test(d.innerText)){r(d),await n(900);const e=l(/^Général$/);e&&r(e)}let p;for(let e=0;e<25&&(await n(300),s=a(),c=s.indexOf(\"Terminé\"),p=s.indexOf(\"Classement ligue\",c),\"Général\"!==s[p-3]);e++);const u=+s[c+1],m=+s[c+3],x=[+s[c+4],+s[c+5],+s[c+6]],f=u>m?0:u===m?1:2,b=e=>e>=10&&e<=150&&e%10==0;let h=null;for(let e=p+1;e<s.length-2;e++)if(s[e]===u+\" - \"+m&&/^\\d+$/.test(s[e+1])){const t=+s[e+1]-x[f],o=+s[e+1]/2-x[f];if(b(t)){h=t;break}if(b(o)){h=o;break}}return{jn:s[c-2],home:s[c-3],away:s[c+8],sc:u+\"-\"+m,c:x.join(\"/\"),b:h}}for(const e of[\"l1\",\"l2\",\"ldc\"]){let i=o[e]||t[e],d=0,p=0,u=null;for(;d<4&&p<9;){let t;c=e.toUpperCase()+\" · match \"+i+\" · bonus trouvés : \"+a,r.querySelector(\"#jkdS\").textContent=c;try{t=await s(i)}catch(e){t=\"none\"}\"none\"===t?d++:\"wait\"===t?(p++,null===u&&(u=i),d=0):(d=0,p=0,null!==t.b&&(a++,l.push([i,e,t.jn,t.home,t.away,t.sc,t.c,t.b].join(\";\")))),i++,await n(8e3+5e3*Math.random())}o[e]=null!==u?u:i-d}var c;localStorage.setItem(e,JSON.stringify(o));const d=\"JKDBONUS1\\n\"+l.join(\"\\n\");r.innerHTML=\"<b>JKD+ · \"+a+' bonus récoltés</b><p>Touche « Copier », puis dans JKD+ : ⚙️ Réglages → Importer des bonus → coller.</p><button id=\"jkdC\" style=\"font-size:16px;padding:8px 14px;border-radius:8px\">Copier</button> <button id=\"jkdX\" style=\"font-size:16px;padding:8px 14px;border-radius:8px\">Fermer</button><textarea style=\"width:100%;height:90px;margin-top:8px\">'+d+\"</textarea>\",r.querySelector(\"#jkdC\").onclick=()=>{r.querySelector(\"textarea\").select(),(navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()).then((()=>{r.querySelector(\"#jkdC\").textContent=\"Copié ✓\"}),(()=>{document.execCommand(\"copy\"),r.querySelector(\"#jkdC\").textContent=\"Copié ✓\"}))},r.querySelector(\"#jkdX\").onclick=()=>{r.remove(),i.remove(),window.__jkdRun=0}})();";
+  // Adresse d'un favori : on n'encode que le nécessaire (Chrome Android coupe les favoris à 5000 caractères)
+  function bmUrl(code){ return 'javascript:' + code.replace(/[\ud800-\udbff][\udc00-\udfff]|[%\s\u0080-\uffff]/g, function(c){ return encodeURIComponent(c); }); }
+  var BP_CODE = "(()=>{if(!/mpp\\.football$/.test(location.hostname))return void alert(\"Ouvre mpp.football (Mes pronos) puis relance le favori.\");const e=document.getElementById(\"jkdP\");e&&e.remove();const t=[\"janvier\",\"février\",\"mars\",\"avril\",\"mai\",\"juin\",\"juillet\",\"août\",\"septembre\",\"octobre\",\"novembre\",\"décembre\"],n=document.body.innerText.split(\"\\n\").map(e=>e.trim()).filter(Boolean).flatMap(e=>/^[\\d\\s%]+$/.test(e)?e.match(/\\d+\\s?%?/g):[e]),o=e=>/^\\d{1,3}$/.test(e),i=e=>/^\\d{1,3}\\s?%$/.test(e),l=e=>/[A-Za-zÀ-ÿ]{2}/.test(e)&&!(e=>/^\\d{1,2}\\s?(e|er|ème)$/i.test(e))(e)&&!/^J\\.?\\s?\\d/.test(e)&&!/\\d{1,2}h\\d{2}/.test(e),s=new Date;let d=\"\",r=null,a=null,c=\"\",m=[];for(let e=0;e<n.length;e++){const p=n[e],u=p.match(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\s+(\\d{1,2})\\s+([a-zéèûô]+)/i);if(u){const e=t.indexOf(u[3].toLowerCase());if(d=p.slice(0,u[0].length),e>=0){let t=s.getFullYear();e<s.getMonth()-5&&t++,e>s.getMonth()+6&&t--,r=[t,e,+u[2]]}continue}const h=p.match(/J\\.?\\s?(\\d{1,2})/);h&&p.length<20&&(a=+h[1]);const f=p.match(/(\\d{1,2})h(\\d{2})/);if(f&&p.length<20&&(c=f[1]+\"h\"+f[2]),!o(p))continue;let x=e;for(;x+1<n.length&&o(n[x+1]);)x++;if(x-e<2){e=x;continue}const g=n.slice(x-2,x+1).map(Number);if(e=x,g.some(e=>e<5||e>500))continue;let b=\"\";for(let e=x-3;e>=0&&e>x-12;e--)if(l(n[e])&&!/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/i.test(n[e])){b=n[e];break}let v=[],j=x+1;for(;j<n.length&&v.length<3&&i(n[j]);)v.push(parseInt(n[j])),j++;let y=\"\";for(let e=j;e<n.length&&e<j+6;e++)if(l(n[e])){y=n[e];break}const C=r&&c?new Date(r[0],r[1],r[2],+c.split(\"h\")[0],+c.split(\"h\")[1]).getTime():null;m.push({jn:a,day:d,tm:c,h:b,a:y,p:g,c:v,ts:C})}const p=[...new Set(m.map(e=>e.jn))].filter(e=>null!==e).sort((e,t)=>e-t),u=p.filter(e=>m.some(t=>t.jn===e&&(!t.ts||t.ts>s-108e5))),h=document.createElement(\"div\");h.id=\"jkdP\",h.style.cssText=\"position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;background:#111;color:#fff;font:14px sans-serif;padding:12px;border-radius:12px;border:2px solid #2d6;max-height:60vh;overflow:auto\";const f=\"font-size:16px;padding:8px 14px;border-radius:8px;margin:6px 6px 0 0\",x=(e,t)=>{const n=()=>t.textContent=\"Copié ✓\";(navigator.clipboard?navigator.clipboard.writeText(e):Promise.reject()).then(n,()=>{const t=document.createElement(\"textarea\");t.value=e,h.appendChild(t),t.select(),document.execCommand(\"copy\"),t.remove(),n()})},g=u[0];h.innerHTML=\"<b>JKD+ · points MPP</b><div>\"+(void 0!==g?\"J\"+g+\" : \"+m.filter(e=>e.jn===g).length+\" matchs lus\"+(p.length>1?\" · \"+p.filter(e=>e!==g).map(e=>\"J\"+e).join(\", \")+\" ignorée(s)\":\"\"):\"Aucun match lu sur cette page.\")+'</div><div id=\"jkdB\"></div><p style=\"margin:8px 0 0;opacity:.8\">Puis dans JKD+ : onglet de la même ligue → 📋 MPP (en bas).</p>';const b=h.querySelector(\"#jkdB\");p.forEach(e=>{const t=document.createElement(\"button\");t.style.cssText=f,t.textContent=(e===g?\"Copier J\":\"J\")+e,t.onclick=()=>x((e=>\"JKDPTS1\\n\"+m.filter(t=>t.jn===e).map(e=>[e.jn,e.day,e.tm,e.h,e.a,e.p.join(\"/\"),e.c.join(\"/\")].join(\";\")).join(\"\\n\"))(e),t),b.appendChild(t)});const v=document.createElement(\"button\");v.style.cssText=f+\";opacity:.6\",v.textContent=\"Texte brut\",v.onclick=()=>x(\"JKDRAW\\n\"+n.slice(0,400).join(\"\\n\"),v),b.appendChild(v);const j=document.createElement(\"button\");j.style.cssText=f,j.textContent=\"Fermer\",j.onclick=()=>h.remove(),b.appendChild(j),document.body.appendChild(h)})();";
+  $('bpCopy').addEventListener('click', function(){
+    var t = bmUrl(BP_CODE);
+    var done = function(){ status('Favori des points copié : crée un favori Chrome nommé jkdpoints et colle-le comme adresse.', 'ok'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case « bonus » et copie-le.', 'warn'); });
+    else { $('bxText').value = t; $('bxText').select(); }
+  });
   function bxState(){
     var n = Object.keys(S.bonusExtra || {}).length;
     $('bxState').textContent = (bonusData().length) + ' bonus dans la base (274 relevés le 9/12' + (n ? ' + ' + n + ' importés' : '') + '). Ils servent à choisir le score conseillé.';
   }
   $('bxCopy').addEventListener('click', function(){
-    var t = 'javascript:' + BX_CODE.replace(/[%\s\u0080-\uffff]/g, function(c){ return encodeURIComponent(c); });
+    var t = bmUrl(BX_CODE);
     var done = function(){ status('Favori magique copié : crée un favori Chrome et colle-le comme adresse (voir « Comment l\'installer »).', 'ok'); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case et copie-le.', 'warn'); });
     else { $('bxText').value = t; $('bxText').select(); }
@@ -2546,6 +2565,34 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   });
 
   $('qShot').addEventListener('click', function(){ $('qFile').click(); });
+  // Points lus par le favori jkdpoints : « JKDPTS1 » puis « journée;jour;heure;domicile;extérieur;p1/pN/p2;%1/%N/%2 »
+  function parsePts(text){
+    var out = [];
+    text.split(/\n+/).forEach(function(l){
+      var f = l.trim().split(';'); if (f.length < 6) return;
+      var p = f[5].split('/'); if (p.length !== 3 || !p.every(function(v){ return /^\d+$/.test(v); })) return;
+      var c = (f[6] || '').split('/').filter(function(v){ return /^\d+$/.test(v); });
+      out.push({home:f[3].trim(), away:f[4].trim(), pts:p, crowd:c.length === 3 ? c : null, day:f[1].trim(), time:f[2].trim(), jn:/^\d+$/.test(f[0]) ? +f[0] : null});
+    });
+    return out;
+  }
+  $('qPaste').addEventListener('click', async function(){
+    var t = '';
+    try { t = await navigator.clipboard.readText(); } catch (e) {}
+    if (!t || !/^JKD(PTS1|RAW)/.test(t.trim())) t = prompt('Colle ici le texte copié par le favori jkdpoints :') || '';
+    t = t.trim();
+    if (/^JKDRAW/.test(t)){ status('C\'est le « texte brut » de la page MPP : envoie-le à Claude pour régler le favori.', 'warn'); return; }
+    if (!/^JKDPTS1/.test(t)){ if (t) status('Ce texte ne vient pas du favori jkdpoints.', 'warn'); return; }
+    var found = parsePts(t);
+    if (!found.length){ status('Aucun match dans le texte copié.', 'warn'); return; }
+    pending = found;
+    renderReview();
+    $('rRaw').hidden = true;
+    $('review').hidden = false;
+    $('review').scrollIntoView({block:'start'});
+    var jn = found[0].jn, mode = MODES.filter(function(x){ return x.id === S.mode; })[0];
+    status(found.length + ' match' + (found.length > 1 ? 's' : '') + (jn ? ' de la J' + jn : '') + ' lus sur MPP pour l\'onglet ' + mode.name + '. Vérifie-les ci-dessous, puis valide.');
+  });
   $('capGo').addEventListener('click', function(){ $('capAsk').hidden = true; $('qFile').click(); });
   $('capNo').addEventListener('click', function(){ $('capAsk').hidden = true; });
 
