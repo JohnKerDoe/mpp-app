@@ -672,7 +672,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 11h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 11h00b</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2122,7 +2122,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     $('bxState').textContent = (bonusData().length) + ' bonus dans la base (274 relevés le 9/12' + (n ? ' + ' + n + ' importés' : '') + '). Ils servent à choisir le score conseillé.';
   }
   $('bxCopy').addEventListener('click', function(){
-    var t = 'javascript:' + encodeURIComponent(BX_CODE);
+    var t = 'javascript:' + BX_CODE.replace(/[%\s\u0080-\uffff]/g, function(c){ return encodeURIComponent(c); });
     var done = function(){ status('Favori magique copié : crée un favori Chrome et colle-le comme adresse (voir « Comment l\'installer »).', 'ok'); };
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case et copie-le.', 'warn'); });
     else { $('bxText').value = t; $('bxText').select(); }

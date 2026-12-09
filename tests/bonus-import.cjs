@@ -26,7 +26,7 @@ let fails = 0; const ok = (c, msg) => { console.log((c ? 'OK  ' : 'ÉCHEC ') + m
   ok(/^276 bonus/.test(st2), 'réimport du même match : pas de doublon');
   await p.evaluate(() => document.getElementById('bxCopy').click()); await p.waitForTimeout(300);
   const clip = await p.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-  ok(/^javascript:/.test(clip) && clip.length > 3000 && !/%(?![0-9A-F]{2})/.test(clip), 'favori magique copié (' + clip.length + ' caractères, encodé)');
+  ok(/^javascript:/.test(clip) && clip.length > 3000 && clip.length < 4600 && !/%(?![0-9A-F]{2})/.test(clip), 'favori magique copié (' + clip.length + ' caractères, encodé)');
   let code = ''; try { code = decodeURIComponent(clip.slice(11)); new Function(code); } catch (e) { code = ''; }
   ok(!!code, 'le code du favori est du JavaScript valide');
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
