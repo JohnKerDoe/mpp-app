@@ -672,7 +672,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 10h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 11h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -703,6 +703,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       <div class="row" style="margin-top:8px"><input id="ntTopic" autocomplete="off" spellcheck="false" aria-label="Sujet ntfy" style="flex:1"><button class="btn2" id="ntCopy" type="button">Copier</button></div>
       <div class="row" style="margin-top:8px"><button class="btn2" id="ntTest" type="button">Envoyer une notif de test</button></div>
       <p class="note" id="ntState">1. Installe l'appli gratuite <b>ntfy</b> (Play Store). 2. Touche ＋ et abonne-toi au sujet ci-dessus (garde-le secret : c'est ton canal). 3. Coche la case. JKD+ programme les rappels des matchs des 3 prochains jours à chaque ouverture. Active-la sur un seul appareil, sinon tu recevras les rappels en double.</p>
+    </section>
+
+    <h3>Bonus de score exact (MPP)</h3>
+    <section class="grp">
+      <p class="note" id="bxState"></p>
+      <div class="row" style="margin-top:8px"><button class="btn2" id="bxCopy" type="button">📋 Copier le favori magique</button></div>
+      <details style="margin-top:6px"><summary class="note">Comment l'installer (une seule fois)</summary>
+        <p class="note">1. Touche « Copier le favori magique ». 2. Dans Chrome, ajoute n'importe quelle page aux favoris (☆), puis modifie ce favori : nom <b>jkdbonus</b>, et colle le texte copié à la place de l'adresse. 3. Chaque semaine : ouvre mpp.football dans Chrome (connecté), tape <b>jkdbonus</b> dans la barre d'adresse et choisis le favori. La récolte prend 5 à 10 min (rythme lent), puis touche « Copier » et colle ici.</p>
+      </details>
+      <textarea id="bxText" rows="3" placeholder="Colle ici le résultat du favori (JKDBONUS1…)" style="width:100%;margin-top:8px"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn2" id="bxImport" type="button">Importer des bonus</button></div>
     </section>
 
     <h3>Scores réels (ESPN)</h3>
@@ -1008,8 +1019,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   // 274 bonus relevés sur MPP (déc. 2026, L1 J1–J13, L2 J1–J14, LdC J1–J5) : « score vainqueur-perdant : points MPP de l'issue : bonus »
   function bonusData(){
-    if (bonusData.c) return bonusData.c;
-    return (bonusData.c = '1-0:62:50,3-1:50:30,2-2:145:20,2-0:37:20,2-1:68:20,2-1:104:20,4-1:56:70,1-0:95:50,1-0:38:70,1-1:140:20,1-0:88:30,4-1:17:50,1-0:75:50,2-1:150:20,2-0:57:30,1-0:88:30,3-0:69:70,2-0:77:50,3-2:85:50,3-0:65:70,3-2:45:70,3-2:121:50,3-2:63:70,2-0:81:50,1-0:75:50,6-0:68:100,3-0:37:50,3-1:32:50,1-0:32:50,1-0:59:50,4-1:42:50,2-2:117:20,3-0:85:70,4-2:90:50,1-1:121:20,1-0:129:30,4-2:112:70,4-1:88:100,3-2:179:50,1-0:115:30,3-0:39:50,2-1:42:50,5-1:10:70,2-0:83:50,3-1:85:70,3-2:119:70,3-2:77:70,3-2:95:70,2-0:100:50,2-0:117:50,3-0:35:50,4-1:39:50,1-0:75:30,1-0:65:30,3-1:73:50,2-1:67:20,1-0:71:50,1-1:140:20,1-1:113:20,5-0:30:50,4-0:22:50,3-2:93:70,2-1:62:20,3-2:103:70,3-2:73:70,2-0:67:50,3-1:32:50,5-1:24:70,5-1:35:70,2-0:59:20,1-0:74:50,2-2:113:50,0-0:114:50,2-2:138:20,2-0:75:30,0-0:113:30,3-1:127:70,2-2:113:50,2-2:122:20,2-1:132:20,1-1:131:20,2-0:86:50,3-0:83:70,3-2:49:70,2-1:104:20,2-1:73:20,2-1:104:20,1-0:153:30,3-1:53:50,3-2:136:70,1-1:121:20,2-1:159:20,1-0:88:50,1-0:90:20,1-0:38:70,0-0:111:30,2-2:126:30,2-0:42:20,2-2:111:30,0-0:115:70,1-0:100:50,1-1:122:20,2-0:77:50,2-1:94:20,2-1:106:20,2-1:67:50,2-1:86:20,2-1:124:20,2-1:86:20,3-2:67:70,2-1:85:20,1-0:49:50,1-0:107:20,2-2:122:20,2-1:86:20,3-1:21:50,4-1:47:70,2-0:71:50,3-1:102:50,3-0:85:70,1-1:126:20,1-0:112:30,2-1:62:30,3-1:45:20,3-1:69:50,0-0:111:50,1-1:115:20,2-1:112:20,2-1:79:20,1-1:119:20,2-0:48:50,3-0:64:70,0-0:127:30,5-1:30:70,1-0:85:50,2-0:100:50,2-0:44:20,2-0:71:30,3-1:88:50,2-0:85:50,2-0:79:30,1-0:73:50,2-0:104:50,2-0:90:30,1-1:122:20,1-0:22:70,2-1:113:20,3-1:73:50,1-1:122:20,1-0:101:50,1-1:117:20,3-2:163:50,1-1:136:20,3-2:47:70,4-0:44:70,1-0:97:30,3-1:83:70,2-0:62:50,1-0:107:30,3-1:85:50,2-1:131:20,3-1:104:50,4-1:57:70,2-0:26:30,3-2:97:70,1-0:159:30,1-1:129:20,1-0:73:50,2-1:39:50,0-0:131:70,4-3:64:100,2-0:109:50,2-1:75:20,0-0:111:50,0-0:115:50,2-1:71:30,1-1:113:20,1-0:137:30,1-0:101:20,3-1:72:50,3-0:73:50,2-0:81:50,1-0:112:20,0-0:111:50,1-0:66:30,2-1:109:20,1-0:93:30,0-0:117:50,3-1:58:50,1-1:109:20,1-1:111:20,1-0:97:30,1-1:112:20,5-2:134:100,1-0:104:20,3-1:62:50,4-0:47:70,1-0:109:20,1-1:104:20,0-0:109:50,0-0:122:50,2-0:95:50,2-2:122:30,1-1:108:20,1-1:117:20,2-1:91:20,2-1:93:20,4-1:83:100,1-0:73:20,1-1:113:20,2-2:119:30,3-1:70:50,0-0:109:30,2-1:131:20,2-1:83:20,1-0:71:50,2-1:79:20,1-0:88:30,1-0:136:30,1-0:117:20,2-1:111:20,2-1:79:20,1-1:111:20,3-1:106:50,1-1:112:20,2-2:109:20,2-0:88:50,1-1:124:20,3-2:71:70,1-0:101:20,2-0:59:20,1-0:83:20,0-0:111:50,2-0:39:30,1-1:107:20,2-1:93:20,2-0:95:50,2-1:113:20,3-2:67:70,1-0:75:50,3-0:90:50,1-1:111:20,2-0:90:50,2-1:104:20,1-1:119:20,2-1:85:20,1-0:66:50,2-1:68:30,1-0:62:50,3-0:81:70,3-1:86:50,1-0:93:20,3-1:112:50,1-1:129:20,2-0:56:20,1-0:79:20,1-0:104:20,1-0:97:30,2-0:85:50,2-0:39:30,1-0:71:50,3-1:112:50,1-0:117:20,2-1:71:30,1-0:65:50,1-0:45:30,1-0:79:50,3-0:77:70,0-0:111:50,3-2:104:70,2-1:81:20,1-1:111:20,1-0:79:30,0-0:117:50'.split(',').map(function(e){ var f = e.split(':'); return {k:f[0], pts:+f[1], b:+f[2]}; }));
+    var nEx = Object.keys(S.bonusExtra || {}).length;
+    if (bonusData.c && bonusData.n === nEx) return bonusData.c;
+    bonusData.n = nEx;
+    var base = '1-0:62:50,3-1:50:30,2-2:145:20,2-0:37:20,2-1:68:20,2-1:104:20,4-1:56:70,1-0:95:50,1-0:38:70,1-1:140:20,1-0:88:30,4-1:17:50,1-0:75:50,2-1:150:20,2-0:57:30,1-0:88:30,3-0:69:70,2-0:77:50,3-2:85:50,3-0:65:70,3-2:45:70,3-2:121:50,3-2:63:70,2-0:81:50,1-0:75:50,6-0:68:100,3-0:37:50,3-1:32:50,1-0:32:50,1-0:59:50,4-1:42:50,2-2:117:20,3-0:85:70,4-2:90:50,1-1:121:20,1-0:129:30,4-2:112:70,4-1:88:100,3-2:179:50,1-0:115:30,3-0:39:50,2-1:42:50,5-1:10:70,2-0:83:50,3-1:85:70,3-2:119:70,3-2:77:70,3-2:95:70,2-0:100:50,2-0:117:50,3-0:35:50,4-1:39:50,1-0:75:30,1-0:65:30,3-1:73:50,2-1:67:20,1-0:71:50,1-1:140:20,1-1:113:20,5-0:30:50,4-0:22:50,3-2:93:70,2-1:62:20,3-2:103:70,3-2:73:70,2-0:67:50,3-1:32:50,5-1:24:70,5-1:35:70,2-0:59:20,1-0:74:50,2-2:113:50,0-0:114:50,2-2:138:20,2-0:75:30,0-0:113:30,3-1:127:70,2-2:113:50,2-2:122:20,2-1:132:20,1-1:131:20,2-0:86:50,3-0:83:70,3-2:49:70,2-1:104:20,2-1:73:20,2-1:104:20,1-0:153:30,3-1:53:50,3-2:136:70,1-1:121:20,2-1:159:20,1-0:88:50,1-0:90:20,1-0:38:70,0-0:111:30,2-2:126:30,2-0:42:20,2-2:111:30,0-0:115:70,1-0:100:50,1-1:122:20,2-0:77:50,2-1:94:20,2-1:106:20,2-1:67:50,2-1:86:20,2-1:124:20,2-1:86:20,3-2:67:70,2-1:85:20,1-0:49:50,1-0:107:20,2-2:122:20,2-1:86:20,3-1:21:50,4-1:47:70,2-0:71:50,3-1:102:50,3-0:85:70,1-1:126:20,1-0:112:30,2-1:62:30,3-1:45:20,3-1:69:50,0-0:111:50,1-1:115:20,2-1:112:20,2-1:79:20,1-1:119:20,2-0:48:50,3-0:64:70,0-0:127:30,5-1:30:70,1-0:85:50,2-0:100:50,2-0:44:20,2-0:71:30,3-1:88:50,2-0:85:50,2-0:79:30,1-0:73:50,2-0:104:50,2-0:90:30,1-1:122:20,1-0:22:70,2-1:113:20,3-1:73:50,1-1:122:20,1-0:101:50,1-1:117:20,3-2:163:50,1-1:136:20,3-2:47:70,4-0:44:70,1-0:97:30,3-1:83:70,2-0:62:50,1-0:107:30,3-1:85:50,2-1:131:20,3-1:104:50,4-1:57:70,2-0:26:30,3-2:97:70,1-0:159:30,1-1:129:20,1-0:73:50,2-1:39:50,0-0:131:70,4-3:64:100,2-0:109:50,2-1:75:20,0-0:111:50,0-0:115:50,2-1:71:30,1-1:113:20,1-0:137:30,1-0:101:20,3-1:72:50,3-0:73:50,2-0:81:50,1-0:112:20,0-0:111:50,1-0:66:30,2-1:109:20,1-0:93:30,0-0:117:50,3-1:58:50,1-1:109:20,1-1:111:20,1-0:97:30,1-1:112:20,5-2:134:100,1-0:104:20,3-1:62:50,4-0:47:70,1-0:109:20,1-1:104:20,0-0:109:50,0-0:122:50,2-0:95:50,2-2:122:30,1-1:108:20,1-1:117:20,2-1:91:20,2-1:93:20,4-1:83:100,1-0:73:20,1-1:113:20,2-2:119:30,3-1:70:50,0-0:109:30,2-1:131:20,2-1:83:20,1-0:71:50,2-1:79:20,1-0:88:30,1-0:136:30,1-0:117:20,2-1:111:20,2-1:79:20,1-1:111:20,3-1:106:50,1-1:112:20,2-2:109:20,2-0:88:50,1-1:124:20,3-2:71:70,1-0:101:20,2-0:59:20,1-0:83:20,0-0:111:50,2-0:39:30,1-1:107:20,2-1:93:20,2-0:95:50,2-1:113:20,3-2:67:70,1-0:75:50,3-0:90:50,1-1:111:20,2-0:90:50,2-1:104:20,1-1:119:20,2-1:85:20,1-0:66:50,2-1:68:30,1-0:62:50,3-0:81:70,3-1:86:50,1-0:93:20,3-1:112:50,1-1:129:20,2-0:56:20,1-0:79:20,1-0:104:20,1-0:97:30,2-0:85:50,2-0:39:30,1-0:71:50,3-1:112:50,1-0:117:20,2-1:71:30,1-0:65:50,1-0:45:30,1-0:79:50,3-0:77:70,0-0:111:50,3-2:104:70,2-1:81:20,1-1:111:20,1-0:79:30,0-0:117:50';
+    var ex = Object.keys(S.bonusExtra || {}).map(function(k){ return S.bonusExtra[k]; });
+    return (bonusData.c = base.split(',').concat(ex).map(function(e){ var f = e.split(':'); return {k:f[0], pts:+f[1], b:+f[2]}; }));
   }
   function bonusEst(sc, pts){
     var g = String(sc).split('-').map(Number); if (g.length !== 2 || isNaN(g[0])) return {b:20, n:0};
@@ -2098,6 +2113,38 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     $('impStatus').appendChild(box); $('impBox').hidden = false;
     $('impBox').classList.add('warn'); $('impBox').classList.remove('ok'); clearTimeout(statusTimer);
   }
+
+
+  // ---------- Bonus MPP : favori magique + import ----------
+  var BX_CODE = "(async()=>{if(!/mpp\\.football$/.test(location.hostname))return void alert(\"Ouvre mpp.football (connecté) puis relance le favori.\");if(window.__jkdRun)return;window.__jkdRun=1;const e=\"jkd-bonus-next\",t={l1:2640683,l2:2640992,ldc:2685460};let o={};try{o=JSON.parse(localStorage.getItem(e)||\"{}\")}catch(e){}const n=e=>new Promise((t=>setTimeout(t,e))),r=document.createElement(\"div\");r.style.cssText=\"position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;background:#111;color:#fff;font:14px sans-serif;padding:12px;border-radius:12px;border:2px solid #2d6;max-height:60vh;overflow:auto\",r.innerHTML='<b>JKD+ · récolte des bonus</b><div id=\"jkdS\">Démarrage…</div>',document.body.appendChild(r);const i=document.createElement(\"iframe\");i.style.cssText=\"position:fixed;left:-5000px;top:0;width:420px;height:900px\",document.body.appendChild(i);const l=[];let a=0;async function s(e){i.src=\"/scoresheet/mpp_championship_match_\"+e+\"?tab=forecasts\",await n(2500);const t=i.contentWindow,o=i.contentDocument,r=e=>{const o=e.getBoundingClientRect(),n={bubbles:!0,cancelable:!0,clientX:o.x+o.width/2,clientY:o.y+o.height/2,pointerId:1,pointerType:\"mouse\",button:0};[\"pointerdown\",\"mousedown\",\"pointerup\",\"mouseup\",\"click\"].forEach((o=>e.dispatchEvent(new(o.startsWith(\"pointer\")?t.PointerEvent:t.MouseEvent)(o,n))))},l=e=>[...o.querySelectorAll(\"div\")].filter((t=>e.test((t.innerText||\"\").trim())&&0===t.children.length))[0],a=()=>o.body.innerText.split(\"\\n\").map((e=>e.trim())).filter(Boolean);let s=[],c=-1;for(let e=0;e<30&&(s=a(),c=s.indexOf(\"Terminé\"),!(c>=0&&l(/^\\d+ joueurs$/)))&&!(s.some((e=>/^J\\.\\d+$/.test(e)))&&e>12);e++)await n(300);if(c<0)return s.some((e=>/^J\\.\\d+$/.test(e)))?\"wait\":\"none\";const d=l(/^\\d+ joueurs$/);if(d&&!/^\\d{6,}/.test(d.innerText)){r(d),await n(900);const e=l(/^Général$/);e&&r(e)}let p;for(let e=0;e<25&&(await n(300),s=a(),c=s.indexOf(\"Terminé\"),p=s.indexOf(\"Classement ligue\",c),\"Général\"!==s[p-3]);e++);const u=+s[c+1],m=+s[c+3],x=[+s[c+4],+s[c+5],+s[c+6]],f=u>m?0:u===m?1:2,b=e=>e>=10&&e<=150&&e%10==0;let h=null;for(let e=p+1;e<s.length-2;e++)if(s[e]===u+\" - \"+m&&/^\\d+$/.test(s[e+1])){const t=+s[e+1]-x[f],o=+s[e+1]/2-x[f];if(b(t)){h=t;break}if(b(o)){h=o;break}}return{jn:s[c-2],home:s[c-3],away:s[c+8],sc:u+\"-\"+m,c:x.join(\"/\"),b:h}}for(const e of[\"l1\",\"l2\",\"ldc\"]){let i=o[e]||t[e],d=0,p=0,u=null;for(;d<4&&p<9;){let t;c=e.toUpperCase()+\" · match \"+i+\" · bonus trouvés : \"+a,r.querySelector(\"#jkdS\").textContent=c;try{t=await s(i)}catch(e){t=\"none\"}\"none\"===t?d++:\"wait\"===t?(p++,null===u&&(u=i),d=0):(d=0,p=0,null!==t.b&&(a++,l.push([i,e,t.jn,t.home,t.away,t.sc,t.c,t.b].join(\";\")))),i++,await n(8e3+5e3*Math.random())}o[e]=null!==u?u:i-d}var c;localStorage.setItem(e,JSON.stringify(o));const d=\"JKDBONUS1\\n\"+l.join(\"\\n\");r.innerHTML=\"<b>JKD+ · \"+a+' bonus récoltés</b><p>Touche « Copier », puis dans JKD+ : ⚙️ Réglages → Importer des bonus → coller.</p><button id=\"jkdC\" style=\"font-size:16px;padding:8px 14px;border-radius:8px\">Copier</button> <button id=\"jkdX\" style=\"font-size:16px;padding:8px 14px;border-radius:8px\">Fermer</button><textarea style=\"width:100%;height:90px;margin-top:8px\">'+d+\"</textarea>\",r.querySelector(\"#jkdC\").onclick=()=>{r.querySelector(\"textarea\").select(),(navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()).then((()=>{r.querySelector(\"#jkdC\").textContent=\"Copié ✓\"}),(()=>{document.execCommand(\"copy\"),r.querySelector(\"#jkdC\").textContent=\"Copié ✓\"}))},r.querySelector(\"#jkdX\").onclick=()=>{r.remove(),i.remove(),window.__jkdRun=0}})();";
+  function bxState(){
+    var n = Object.keys(S.bonusExtra || {}).length;
+    $('bxState').textContent = (bonusData().length) + ' bonus dans la base (274 relevés le 9/12' + (n ? ' + ' + n + ' importés' : '') + '). Ils servent à choisir le score conseillé.';
+  }
+  $('bxCopy').addEventListener('click', function(){
+    var t = 'javascript:' + encodeURIComponent(BX_CODE);
+    var done = function(){ status('Favori magique copié : crée un favori Chrome et colle-le comme adresse (voir « Comment l\'installer »).', 'ok'); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case et copie-le.', 'warn'); });
+    else { $('bxText').value = t; $('bxText').select(); }
+  });
+  $('bxImport').addEventListener('click', function(){
+    var lines = $('bxText').value.split(/\n+/), add = 0, seen = 0;
+    S.bonusExtra = S.bonusExtra || {};
+    lines.forEach(function(l){
+      var f = l.trim().split(';'); if (f.length < 8 || !/^\d+$/.test(f[0])) return;
+      var g = f[5].split('-').map(Number), c = f[6].split('/').map(Number), b = +f[7];
+      if (g.length !== 2 || c.length !== 3 || !(b > 0)) return;
+      var o = g[0] > g[1] ? 0 : g[0] === g[1] ? 1 : 2;
+      var v = Math.max(g[0], g[1]) + '-' + Math.min(g[0], g[1]) + ':' + c[o] + ':' + b;
+      if (S.bonusExtra[f[0]]) seen++; else add++;
+      S.bonusExtra[f[0]] = v;
+    });
+    bonusData.c = null; bonusHist.c = null;
+    $('bxText').value = '';
+    save(); renderAll(); bxState();
+    status(add || seen ? add + ' bonus ajouté' + (add > 1 ? 's' : '') + (seen ? ' (' + seen + ' déjà connus)' : '') + '.' : 'Rien à importer : colle le texte qui commence par JKDBONUS1.', add ? 'ok' : 'warn');
+  });
+  bxState();
 
   // kind : 'ok' (vert, s'efface tout seul) · 'warn' (orange, reste affiché) · rien (message neutre, en cours)
   var statusTimer = null;
@@ -4283,7 +4330,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var meSrc = (Date.parse(a.meAt) || 0) >= (Date.parse(b.meAt) || 0) ? a : b;
       if (Object.keys(j).length || meSrc.me) out.league[md.id] = {me:meSrc.me || '', meAt:meSrc.meAt || null, j:j, seed:(a.seed || b.seed) ? 1 : undefined};
     });
-    out.assoc = Object.assign({}, rem.assoc || {}, loc.assoc || {});   // rapprochements de noms validés / refusés
+    out.assoc = Object.assign({}, rem.assoc || {}, loc.assoc || {});
+    out.bonusExtra = Object.assign({}, rem.bonusExtra || {}, loc.bonusExtra || {});   // bonus MPP importés   // rapprochements de noms validés / refusés
     out.dataAt = out.dataAt || {}; out.bilans = out.bilans || {}; out.archive = out.archive || {}; out.x2 = out.x2 || {}; out.bDel = out.bDel || {};
     MODES.forEach(function(md){
       var id = md.id, ra = (rem.dataAt || {})[id] || 0, la = (loc.dataAt || {})[id] || 0;
