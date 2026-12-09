@@ -686,7 +686,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 17h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 19h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -1120,8 +1120,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   function cur(){ return S.data[S.mode]; }
 
+  // Les bonus importés sont aussi rangés à part (jkd-bonus-extra) : un ancien onglet ou une ancienne version de JKD+
+  // qui réécrit les données ne peut plus les effacer. On ne fait qu'ajouter, jamais retirer.
+  function bxKeep(){
+    var k = {}; try { k = JSON.parse(localStorage.getItem('jkd-bonus-extra') || '{}') || {}; } catch (e) {}
+    var u = Object.assign({}, k, S.bonusExtra || {}), n = Object.keys(u).length;
+    if (!n) return;
+    if (n !== Object.keys(S.bonusExtra || {}).length){ S.bonusExtra = u; bonusData.c = null; }
+    if (n !== Object.keys(k).length) try { localStorage.setItem('jkd-bonus-extra', JSON.stringify(u)); } catch (e) {}
+  }
   function save(){
     if (!storageOK) return;
+    bxKeep();
     // Date de la dernière vraie modification (changer d'onglet ne compte pas)
     // Date de modification des matchs de chaque compétition (sert à fusionner deux appareils)
     MODES.forEach(function(md){
@@ -1149,6 +1159,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         if (o && o.data && Array.isArray(o.data.l1) && Array.isArray(o.data.l2) && Array.isArray(o.data.ldc)){
           S = o;
           if (!MODES.some(function(x){ return x.id === S.mode; })) S.mode = 'l1';
+          bxKeep();
           return true;
         }
       }
@@ -3265,6 +3276,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   /* ---------- démarrage ---------- */
   if (!load()) seed();
   lastSig = dataSig(); resetModeSigs();
+  bxState();   // le compteur de bonus des Réglages est affiché avant le chargement des données : on le remet à jour
   if (/[?&]share=1/.test(location.search)) setTimeout(handleShared, 300);
   if (/^#jkd=/.test(location.hash)) setTimeout(hashImport, 400); else setTimeout(checkPending, 600);
   // Raccourcis de l'icône (appui long) : ouvrir un onglet, ou lancer l'import d'une capture
