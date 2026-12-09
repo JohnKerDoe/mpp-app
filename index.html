@@ -672,7 +672,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>8/12 · 20h40</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 10h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -968,12 +968,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       c.sc = c.sc.map(function(x, r){
         if (!x.all || !x.all.length) return x;
         var best = null, top = x.all.slice().sort(function(a, b){ return b.p - a.p; }), p0 = top[0].p;
-        // Ta règle : on garde le score le plus probable, sauf un 2-1 / 1-2 (le score le plus joué, bonus ~20-25),
-        // remplacé par le meilleur « sans but encaissé » (1-0, 2-0, 0-1, 0-2…) parmi les 4 plus probables, s'il a au moins 60 % de sa chance
-        var g0 = top[0].score.split('-').map(Number), is21 = Math.max(g0[0], g0[1]) === 2 && Math.min(g0[0], g0[1]) === 1;
-        top.slice(0, is21 ? 4 : 1).forEach(function(y, i){
-          var gy = y.score.split('-').map(Number);
-          if (i > 0 && (y.p < 0.6 * p0 || Math.min(gy[0], gy[1]) !== 0)) return;
+        // Dans l'issue conseillée : le score qui rapporte le plus en moyenne (chance × bonus estimé),
+        // parmi les 4 plus probables ayant au moins 40 % de la chance du premier
+        top.slice(0, 4).forEach(function(y, i){
+          if (i > 0 && y.p < 0.4 * p0) return;
           var e = bonusEst(y.score, pp[r]);
           var v = y.p * e.b; if (!best || v > best.v + 1e-9) best = {y:y, v:v, e:e};
         });
@@ -1008,10 +1006,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     }); }); });
     bonusHist.c = L; bonusHist.at = S.savedAt; return L;
   }
+  // 274 bonus relevés sur MPP (déc. 2026, L1 J1–J13, L2 J1–J14, LdC J1–J5) : « score vainqueur-perdant : points MPP de l'issue : bonus »
+  function bonusData(){
+    if (bonusData.c) return bonusData.c;
+    return (bonusData.c = '1-0:62:50,3-1:50:30,2-2:145:20,2-0:37:20,2-1:68:20,2-1:104:20,4-1:56:70,1-0:95:50,1-0:38:70,1-1:140:20,1-0:88:30,4-1:17:50,1-0:75:50,2-1:150:20,2-0:57:30,1-0:88:30,3-0:69:70,2-0:77:50,3-2:85:50,3-0:65:70,3-2:45:70,3-2:121:50,3-2:63:70,2-0:81:50,1-0:75:50,6-0:68:100,3-0:37:50,3-1:32:50,1-0:32:50,1-0:59:50,4-1:42:50,2-2:117:20,3-0:85:70,4-2:90:50,1-1:121:20,1-0:129:30,4-2:112:70,4-1:88:100,3-2:179:50,1-0:115:30,3-0:39:50,2-1:42:50,5-1:10:70,2-0:83:50,3-1:85:70,3-2:119:70,3-2:77:70,3-2:95:70,2-0:100:50,2-0:117:50,3-0:35:50,4-1:39:50,1-0:75:30,1-0:65:30,3-1:73:50,2-1:67:20,1-0:71:50,1-1:140:20,1-1:113:20,5-0:30:50,4-0:22:50,3-2:93:70,2-1:62:20,3-2:103:70,3-2:73:70,2-0:67:50,3-1:32:50,5-1:24:70,5-1:35:70,2-0:59:20,1-0:74:50,2-2:113:50,0-0:114:50,2-2:138:20,2-0:75:30,0-0:113:30,3-1:127:70,2-2:113:50,2-2:122:20,2-1:132:20,1-1:131:20,2-0:86:50,3-0:83:70,3-2:49:70,2-1:104:20,2-1:73:20,2-1:104:20,1-0:153:30,3-1:53:50,3-2:136:70,1-1:121:20,2-1:159:20,1-0:88:50,1-0:90:20,1-0:38:70,0-0:111:30,2-2:126:30,2-0:42:20,2-2:111:30,0-0:115:70,1-0:100:50,1-1:122:20,2-0:77:50,2-1:94:20,2-1:106:20,2-1:67:50,2-1:86:20,2-1:124:20,2-1:86:20,3-2:67:70,2-1:85:20,1-0:49:50,1-0:107:20,2-2:122:20,2-1:86:20,3-1:21:50,4-1:47:70,2-0:71:50,3-1:102:50,3-0:85:70,1-1:126:20,1-0:112:30,2-1:62:30,3-1:45:20,3-1:69:50,0-0:111:50,1-1:115:20,2-1:112:20,2-1:79:20,1-1:119:20,2-0:48:50,3-0:64:70,0-0:127:30,5-1:30:70,1-0:85:50,2-0:100:50,2-0:44:20,2-0:71:30,3-1:88:50,2-0:85:50,2-0:79:30,1-0:73:50,2-0:104:50,2-0:90:30,1-1:122:20,1-0:22:70,2-1:113:20,3-1:73:50,1-1:122:20,1-0:101:50,1-1:117:20,3-2:163:50,1-1:136:20,3-2:47:70,4-0:44:70,1-0:97:30,3-1:83:70,2-0:62:50,1-0:107:30,3-1:85:50,2-1:131:20,3-1:104:50,4-1:57:70,2-0:26:30,3-2:97:70,1-0:159:30,1-1:129:20,1-0:73:50,2-1:39:50,0-0:131:70,4-3:64:100,2-0:109:50,2-1:75:20,0-0:111:50,0-0:115:50,2-1:71:30,1-1:113:20,1-0:137:30,1-0:101:20,3-1:72:50,3-0:73:50,2-0:81:50,1-0:112:20,0-0:111:50,1-0:66:30,2-1:109:20,1-0:93:30,0-0:117:50,3-1:58:50,1-1:109:20,1-1:111:20,1-0:97:30,1-1:112:20,5-2:134:100,1-0:104:20,3-1:62:50,4-0:47:70,1-0:109:20,1-1:104:20,0-0:109:50,0-0:122:50,2-0:95:50,2-2:122:30,1-1:108:20,1-1:117:20,2-1:91:20,2-1:93:20,4-1:83:100,1-0:73:20,1-1:113:20,2-2:119:30,3-1:70:50,0-0:109:30,2-1:131:20,2-1:83:20,1-0:71:50,2-1:79:20,1-0:88:30,1-0:136:30,1-0:117:20,2-1:111:20,2-1:79:20,1-1:111:20,3-1:106:50,1-1:112:20,2-2:109:20,2-0:88:50,1-1:124:20,3-2:71:70,1-0:101:20,2-0:59:20,1-0:83:20,0-0:111:50,2-0:39:30,1-1:107:20,2-1:93:20,2-0:95:50,2-1:113:20,3-2:67:70,1-0:75:50,3-0:90:50,1-1:111:20,2-0:90:50,2-1:104:20,1-1:119:20,2-1:85:20,1-0:66:50,2-1:68:30,1-0:62:50,3-0:81:70,3-1:86:50,1-0:93:20,3-1:112:50,1-1:129:20,2-0:56:20,1-0:79:20,1-0:104:20,1-0:97:30,2-0:85:50,2-0:39:30,1-0:71:50,3-1:112:50,1-0:117:20,2-1:71:30,1-0:65:50,1-0:45:30,1-0:79:50,3-0:77:70,0-0:111:50,3-2:104:70,2-1:81:20,1-1:111:20,1-0:79:30,0-0:117:50'.split(',').map(function(e){ var f = e.split(':'); return {k:f[0], pts:+f[1], b:+f[2]}; }));
+  }
   function bonusEst(sc, pts){
     var g = String(sc).split('-').map(Number); if (g.length !== 2 || isNaN(g[0])) return {b:20, n:0};
     var key = Math.max(g[0], g[1]) + '-' + Math.min(g[0], g[1]), prior = BONUS_GUESS[key] || 70, K = 1.5, sw = 0, sb = 0, n = 0;
-    bonusHist().forEach(function(x){
+    // même score, points MPP de l'issue proches : un 1-0 de gros favori (≈ 50) n'est pas un 1-0 de match serré (≈ 27)
+    bonusData().concat(bonusHist()).forEach(function(x){
       if (x.k !== key) return;
       var w = pts > 0 ? Math.exp(-Math.pow((pts - x.pts) / 30, 2)) : 1;
       sw += w; sb += w * x.b; if (w > 0.3) n++;
@@ -1385,7 +1389,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     }
     if (c.ev && c.sc && c.sc[c.best].mp){
       var s1 = c.sc[c.best], s0 = s1.mp;
-      lines.push('🎯 ' + s1.score + ' plutôt que ' + s0.score + ' : ' + pct(s1.p * 100) + ' × bonus ~' + s1.bon.b + ' = ' + nf1.format(s1.p * s1.bon.b) + ' pts, contre ' + pct(s0.p * 100) + ' × ~' + s0.bon.b + ' = ' + nf1.format(s0.p * s0.bon.b) + ' (bonus estimé d\'après tes scores exacts)');
+      lines.push('🎯 ' + s1.score + ' plutôt que ' + s0.score + ' : ' + pct(s1.p * 100) + ' × bonus ~' + s1.bon.b + ' = ' + nf1.format(s1.p * s1.bon.b) + ' pts, contre ' + pct(s0.p * 100) + ' × ~' + s0.bon.b + ' = ' + nf1.format(s0.p * s0.bon.b) + ' (bonus estimés d\'après 274 bonus relevés sur MPP)');
     }
     if (m.cs && m.cs.bk && c.ev) lines.push('🎯 Scores exacts : cotes ' + m.cs.bk + ' (' + whenLabel(m.cs.at) + ')');
     var spm = m.jn ? spOf(S.mode, m.jn, m) : null;
@@ -3450,7 +3454,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   // Labo de stratégies : tes journées rejouées avec des stratégies simples (choix de l'issue seulement, hors bonus et x2)
   function labHTML(md, arr){
-    var ST = [['me', 'Toi'], ['adv', 'Conseil JKD+'], ['old', 'Ancienne méthode'], ['fav', 'Favori Pinnacle'], ['home', 'Domicile partout'], ['out', 'Outsider partout'], ['draw', 'Nul partout']];
+    var ST = [['me', 'Toi'], ['adv', 'Conseil JKD+'], ['top', 'Score le plus probable'], ['old', 'Ancienne méthode'], ['fav', 'Favori Pinnacle'], ['home', 'Domicile partout'], ['out', 'Outsider partout'], ['draw', 'Nul partout']];
     var FIX = ['1-0', '1-1', '0-1'];
     var T = {}, n = 0, js = {}, sp = {n:0, sp:0, me:0, fav:0};
     ST.forEach(function(x){ T[x[0]] = {p:0, ok:0, ex:0, b:0}; });
@@ -3464,8 +3468,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       n++; js[b.jn] = 1;
       var fav = od.indexOf(Math.min.apply(null, od)), out = pts.indexOf(Math.max.apply(null, pts));
       var mineSc = m.mine ? m.mine.ph + '-' + m.mine.pa : null;
-      var pick = {me:m.mine ? outOf(m.mine.ph, m.mine.pa) : m.best, adv:m.best, old:m.best, fav:fav, home:0, out:out, draw:1};
-      var sc = {me:mineSc || m.sc, adv:m.sc || FIX[m.best]};
+      var pick = {me:m.mine ? outOf(m.mine.ph, m.mine.pa) : m.best, adv:m.best, top:m.best, old:m.best, fav:fav, home:0, out:out, draw:1};
+      var sc = {me:mineSc || m.sc, adv:m.sc || FIX[m.best], top:m.scTop || m.sc || FIX[m.best]};
       Object.keys(pick).forEach(function(k){
         if (pick[k] !== ro) return;
         T[k].p += pts[ro]; T[k].ok++;
@@ -3483,7 +3487,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var mx = rows[0].t || 1, jl = Object.keys(js).map(Number).sort(function(a, b){ return a - b; });
     return '<div class="fav lab"><b>🧪 Labo de stratégies</b><span>tes ' + n + ' matchs avec cotes enregistrées (J' + jl[0] + (jl.length > 1 ? '–J' + jl[jl.length - 1] : '') + ') rejoués avec d\'autres façons de jouer · points de l\'issue + bonus de score exact (le vrai quand tu l\'as eu, sinon estimé), hors x2</span>' +
       rows.map(function(r, i){ return '<span class="labr' + (r.k === 'me' ? ' me' : '') + '"><i>' + (i + 1) + '</i><em>' + r.nm + '<small>' + r.ok + '/' + n + ' · 🎯 ' + r.ex + (r.b ? ' (+' + r.b + ')' : '') + '</small></em><u><s style="width:' + Math.round(r.t / mx * 100) + '%"></s></u><strong>' + r.t + '</strong></span>'; }).join('') +
-      '<span class="frow">Ancienne méthode : issue du conseil JKD+, score 1-0 / 1-1 / 0-1. Favori, domicile, outsider et nul jouent aussi ces scores-là.</span>' +
+      '<span class="frow">Score le plus probable : issue du conseil JKD+ avec son score le plus probable (avant le choix du score « rentable »). Ancienne méthode : issue du conseil JKD+, score 1-0 / 1-1 / 0-1. Favori, domicile, outsider et nul jouent aussi ces scores-là.</span>' +
       (sp.n ? '<span class="frow">Sur les ' + sp.n + ' matchs où Score Parfait a pronostiqué (issue seulement) : Score Parfait <strong>' + sp.sp + '</strong> · toi ' + sp.me + ' · favori ' + sp.fav + '</span>' : '') +
       '<span class="note">Une poignée de résultats suffit à inverser des écarts de quelques %, à relire sur une saison.</span></div>';
   }
@@ -3669,7 +3673,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (fx) return {home:m.home, away:m.away, ts:m.ts || null, pts:m.pts.map(N), odds:m.odds.map(N), p:null, ev:null, best:fx.best, level:fx.level, gap:null,
       sc:fx.sc, scSrc:'conseil retapé', rep:!!m.rep};
     return {home:m.home, away:m.away, ts:m.ts || null, pts:m.pts.map(N), odds:m.odds.map(N), p:c.p, ev:c.ev, best:c.best, level:c.level, gap:c.gap,
-      sc:c.sc ? scoreOf(c, c.best) : null, scSrc:m.cs && m.cs.bk ? m.cs.bk : 'modèle', rep:!!m.rep};
+      sc:c.sc ? scoreOf(c, c.best) : null, scTop:c.sc && c.sc[c.best].mp ? c.sc[c.best].mp.score : undefined, scSrc:m.cs && m.cs.bk ? m.cs.bk : 'modèle', rep:!!m.rep};
   }
   function autoArchive(){
     var changed = false;
@@ -4213,9 +4217,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         if (q && q.mine){ ph = q.mine.ph; pa = q.mine.pa; }            // prono joué différent du conseil
         var oMine = outOf(ph, pa);
         var x2 = q && q.x2 !== undefined ? !!q.x2 : x2Used(m, jn), cote = sn.pts ? N(sn.pts[q && q.mine ? oMine : sn.best]) : null;
-        if (!q) return {home:sn.home, away:sn.away, ts:sn.ts || null, pts:sn.pts, odds:sn.odds, p:sn.p, ev:sn.ev, best:sn.best, level:sn.level, gap:sn.gap, sc:sn.sc, scSrc:sn.scSrc, real:null, mine:null};
+        if (!q) return {home:sn.home, away:sn.away, ts:sn.ts || null, pts:sn.pts, odds:sn.odds, p:sn.p, ev:sn.ev, best:sn.best, level:sn.level, gap:sn.gap, sc:sn.sc, scTop:sn.scTop, scSrc:sn.scSrc, real:null, mine:null};
         var gain = q.ok ? ((cote || 0) + (q.ex ? q.bonus : 0)) * (x2 ? 2 : 1) : 0;
-        return {home:sn.home, away:sn.away, ts:sn.ts || null, pts:sn.pts, odds:sn.odds, p:sn.p, ev:sn.ev, best:sn.best, level:sn.level, gap:sn.gap, sc:sn.sc, scSrc:sn.scSrc,
+        return {home:sn.home, away:sn.away, ts:sn.ts || null, pts:sn.pts, odds:sn.odds, p:sn.p, ev:sn.ev, best:sn.best, level:sn.level, gap:sn.gap, sc:sn.sc, scTop:sn.scTop, scSrc:sn.scSrc,
           real:q.ex ? {h:ph, a:pa} : (q.real || scoreFits(sc0, q.ok, ph, pa)) ? {h:(q.real || sc0).h, a:(q.real || sc0).a} : {h:null, a:null, o:q.ok ? (q.mine ? oMine : sn.best) : -1},
           mine:{ph:ph, pa:pa, cote:cote, x2:x2, bonus:q.ex ? q.bonus : 0, gain:gain}};
       });
