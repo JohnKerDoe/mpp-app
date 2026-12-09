@@ -46,7 +46,7 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
     const el = document.querySelector('#recapList') || document.body, mkT = x => new Touch({identifier:1, target:el, clientX:x, clientY:400});
     el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[mkT(a)], changedTouches:[mkT(a)]}));
     el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[mkT(z)]})); }, [x1, x2]); await p.waitForTimeout(300); };
-  await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelectorAll('.full').forEach(x => x.remove && 0); });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(800);   // la fiche se ferme par un retour arrière de l'historique : on le laisse finir
   await p.goto(APP); await p.waitForTimeout(1500);
   const sel = () => p.$eval('#tabs [aria-selected="true"]', e => e.dataset.mode);
   ok(await sel() === 'l1', 'au rechargement : onglet L1');

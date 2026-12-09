@@ -14,18 +14,21 @@ const BON = 'JKDBONUS1\n2685461;ldc;J.6;Viking;Feyenoord;3-2;102/122/85;70';
   const errs = []; await ctx.route('https://**/*', r => r.fulfill({status:404, body:'{}'}));
   await ctx.addInitScript(s => { if (localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s)); delete s.bonusExtra; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); }, st);
   const A = await ctx.newPage(); A.on('pageerror', e => errs.push('A : ' + e.message));
-  await A.goto(APP); await A.waitForTimeout(1500);
+  await A.goto(APP); await A.waitForFunction(() => /bonus dans la base/.test(document.getElementById('bxState').textContent), null, {timeout:10000}); await A.waitForTimeout(800);
   const n0 = await A.$eval('#bxState', e => parseInt(e.textContent));
   // Bonus envoyés dans B
   const B = await ctx.newPage(); B.on('pageerror', e => errs.push('B : ' + e.message));
-  await B.goto(APP + '#jkd=' + encodeURIComponent(BON)); await B.waitForTimeout(1200);
+  await B.goto(APP + '#jkd=' + encodeURIComponent(BON));
+  await A.waitForFunction(n => parseInt(document.getElementById('bxState').textContent) > n, n0, {timeout:8000}).catch(() => {});
   const n1 = await A.$eval('#bxState', e => parseInt(e.textContent));
   ok(n1 === n0 + 1, 'bonus importés dans B → visibles dans A (' + n0 + ' → ' + n1 + ')');
   // Points envoyés dans B
-  await B.goto(APP + '#jkd=' + encodeURIComponent(PTS)); await B.waitForTimeout(1200);
+  await B.goto(APP + '#jkd=' + encodeURIComponent(PTS));
+  await A.waitForFunction(() => document.querySelectorAll('#rList .qrow').length === 2, null, {timeout:8000}).catch(() => {});
   const rA = await A.$$eval('#rList .qrow', rs => rs.map(r => r.querySelector('[data-n="home"]').value));
   ok(!(await A.isHidden('#review')) && rA.length === 2 && rA[0] === 'AJ Auxerre', 'A affiche aussi l\'écran de vérification (' + rA.join(', ') + ')');
-  await B.click('#rSave'); await B.waitForTimeout(1200);
+  await B.waitForSelector('#rSave', {state:'visible'}); await B.click('#rSave');
+  await A.waitForFunction(() => document.getElementById('review').hidden && /Auxerre/.test(document.getElementById('recapList').textContent), null, {timeout:8000}).catch(() => {});
   ok(await A.isHidden('#review'), 'validé dans B → écran fermé dans A');
   const inA = await A.evaluate(() => (S => ['l1','l2','ldc'].some(m => (S.data[m] || []).some(x => /Auxerre/.test(x.home))))(JSON.parse(localStorage.getItem('mpp-esperance-v2'))));
   const shown = await A.$$eval('#recapList li[data-k]', l => l.map(x => x.textContent).join(' | '));

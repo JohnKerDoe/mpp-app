@@ -24,7 +24,7 @@ let fails = 0; const ok = (c, msg) => { console.log((c ? 'OK  ' : 'ÉCHEC ') + m
   const hid = await p.$$eval('#recapList li.fold', l => l.filter(x => getComputedStyle(x).display === 'none').length);
   const lab = await p.$eval('#recapList li.rsep', e => e.textContent);
   ok(hid > 0 && hid <= all && /masqué/.test(lab), 'jour replié : ' + lab + ' (' + hid + '/' + all + ' cachés)');
-  await p.reload(); await p.waitForTimeout(1500);
+  await p.waitForTimeout(500); await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#recapList li.rsep').length > 0, null, {timeout:10000}); await p.waitForTimeout(500);
   ok(await p.$$eval('#recapList li.fold', l => l.length) === hid, 'le pli est gardé après rechargement');
   await p.click('#recapList li.rsep[data-fold="' + day + '"]'); await p.waitForTimeout(200);
   ok(await p.$$eval('#recapList li.fold', l => l.length) === 0, 'jour déplié');
