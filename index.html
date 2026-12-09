@@ -192,6 +192,7 @@ h2.day .cnt{font-weight:400;color:var(--mute);font-size:13px}
 .qrshot{display:block;width:100%;margin-top:10px;background:transparent;border:0;color:var(--ink-2);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer}
 body.noscroll{overflow:hidden}
 .recap li.rsep{padding:5px 12px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--mute);background:rgba(127,127,127,.06);justify-content:flex-start}
+.recap li.rsep{cursor:pointer;user-select:none}.recap li.rsep .fch{margin-left:auto;font-size:12px;letter-spacing:0}.recap li.rsep .fn{margin-left:8px;font-weight:600;letter-spacing:0;text-transform:none}.recap li.fold{display:none}
 .recap .rtm{font-size:12px;font-weight:600;color:var(--mute);margin-right:8px}
 .recap li.tbar{position:relative}
 .recap li.nxw .nxwt{display:inline-block}
@@ -620,8 +621,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <button class="del" id="impClose" type="button" aria-label="Masquer le message">×</button>
   </div>
   <div class="improw">
-    <button class="btn" id="qShot" type="button">📷 Points</button>
-    <button class="btn ghost" id="qPaste" type="button">📋 MPP</button>
+    <button class="btn" id="qShot" type="button" style="display:none">📷 Points</button><!-- masqué : remplacé par 📋 MPP, à réafficher si le favori ne marche plus -->
+    <button class="btn" id="qPaste" type="button">📋 MPP</button>
     <button class="btn ghost" id="fetchCS" type="button">🎯 Scores</button>
     <button class="btn ghost" id="fetchOdds" type="button">🔄 Cotes</button>
   </div>
@@ -673,7 +674,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 12h30</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 12h45</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -1561,7 +1562,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     $('recapList').innerHTML = !rows.length ? '<li class="empty">Renseigne les cotes et les points pour voir les pronos conseillés.</li>'
       : rows.map(function(r){
       var dayLbl = String(r.m.day || 'Date à définir').toUpperCase(), sep = '';
-      if (dayLbl !== prevDay){ sep = '<li class="rsep" aria-hidden="true">' + esc(dayLbl) + '</li>'; prevDay = dayLbl; }
+      var folded = foldGet()[S.mode + '|' + dayLbl];
+      if (dayLbl !== prevDay){
+        var nDay = rows.filter(function(x){ return String(x.m.day || 'Date à définir').toUpperCase() === dayLbl; }).length;
+        sep = '<li class="rsep" role="button" tabindex="0" data-fold="' + esc(dayLbl) + '" aria-expanded="' + !folded + '">' + esc(dayLbl) +
+          (folded ? '<span class="fn">· ' + nDay + ' match' + (nDay > 1 ? 's' : '') + ' masqué' + (nDay > 1 ? 's' : '') + '</span>' : '') +
+          '<span class="fch">' + (folded ? '▸' : '▾') + '</span></li>';
+        prevDay = dayLbl;
+      }
       var ko = kickoff(r.m), isNext = r.st === 'pre' && isFinite(ko) && Math.abs(ko - nextKo) < 6e4;
       var hr = r.st === 'pre' && r.m.time ? '<span class="rtm">' + esc(r.m.time) + '</span>' : '';
       var lb = r.st === 'live' ? '<span class="lb live"><span class="ldot" style="background:#fff"></span>LIVE</span>'
@@ -1587,7 +1595,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       if (showSc) tag += '<span class="why">' + scg.from + ' → ' + scg.to + (scg.src === 'cs' ? ' 🎯' : '') + '</span>';
       var jt0 = tabJ();
       if (r.m.rep || (r.m.jn && jt0 && r.m.jn !== jt0)) tag += '<span class="reptag">' + (r.m.rep ? 'reporté · ' : '') + 'J' + r.m.jn + '</span>';
-      var cls = [showCh || showSc ? 'chg' : '', r.st !== 'pre' ? r.st : '', gold ? 'x2gold' : '', goldWait ? 'x2wait' : '', isNext ? 'nxt' : ''].join(' ').trim();
+      var cls = [showCh || showSc ? 'chg' : '', r.st !== 'pre' ? r.st : '', gold ? 'x2gold' : '', goldWait ? 'x2wait' : '', isNext ? 'nxt' : '', folded ? 'fold' : ''].join(' ').trim();
       return sep + '<li data-k="' + esc(mkey(r.m)) + '" role="button" tabindex="0"' + (isNext ? ' data-ko="' + ko + '" data-lv="' + r.c.level + '" data-gap="' + r.c.gap + '"' : '') + (cls ? ' class="' + cls + '"' : '') + ' aria-label="Force de l\'espérance : ' + LV[r.c.level] + '"><span class="rm"><span class="mt">' +
           '<span class="' + (r.c.best === 0 ? 'win lv-' + r.c.level : '') + '">' + esc(r.m.home) + '</span>' +
           '<span class="sc lv-' + r.c.level + '">' + scoreOf(r.c, r.c.best) + '</span>' +
@@ -1648,14 +1656,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var k = li.getAttribute('data-k'), list = cur();
     for (var i = 0; i < list.length; i++) if (mkey(list[i]) === k){ openFull(document.querySelector('#list .card[data-i="' + i + '"]')); return; }
   }
+  // Jours repliés dans la liste des pronos (sur cet appareil seulement, non synchronisé)
+  function foldGet(){ try { return JSON.parse(localStorage.getItem('jkd-fold') || '{}'); } catch (e) { return {}; } }
+  function foldToggle(day){
+    var f = foldGet(), k = S.mode + '|' + day;
+    if (f[k]) delete f[k]; else f[k] = Date.now();
+    Object.keys(f).forEach(function(x){ if (Date.now() - f[x] > 30 * 864e5) delete f[x]; });   // ménage : plis de plus d'un mois
+    try { localStorage.setItem('jkd-fold', JSON.stringify(f)); } catch (e) {}
+    renderAll();
+  }
   $('recapList').addEventListener('click', function(e){
     var q = e.target.closest('[data-qr]');
     if (q){ e.stopPropagation(); openQR(q.dataset.qr); return; }
     if (e.target.closest('.nxwt')){ e.stopPropagation(); $('fetchOdds').click(); return; }   // toucher le rappel lance la mise à jour des cotes
+    var fd = e.target.closest('[data-fold]'); if (fd){ foldToggle(fd.dataset.fold); return; }
     var li = e.target.closest('li[data-k]'); if (li) openFromRecap(li);
   });
   $('recapList').addEventListener('keydown', function(e){
     if (e.key !== 'Enter' && e.key !== ' ') return;
+    var fd = e.target.closest('[data-fold]'); if (fd){ e.preventDefault(); foldToggle(fd.dataset.fold); return; }
     var li = e.target.closest('li[data-k]'); if (li){ e.preventDefault(); openFromRecap(li); }
   });
 
