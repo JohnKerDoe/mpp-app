@@ -17,8 +17,12 @@ const MPP = '<!doctype html><meta charset="utf-8"><body>' + RAW.trim().split('\n
   const b = await chromium.launch({executablePath:process.env.PW_CHROME || '/opt/pw-browsers/chromium'});
   const ctx = await b.newContext({viewport:{width:412,height:900}, timezoneId:'Europe/Paris', permissions:['clipboard-read', 'clipboard-write']});
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await ctx.route('https://**/*', r => r.request().url().startsWith('https://mpp.football/') ? r.fulfill({status:200, contentType:'text/html', body:MPP}) : r.fulfill({status:404, body:'{}'}));
-  await p.addInitScript(s => { if (location.protocol !== 'file:' || localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s)); s.mode = 'ldc'; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); }, st);
+  const HTML = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+  await ctx.route('https://**/*', r => { const u = r.request().url();
+    if (u.startsWith('https://mpp.football/')) return r.fulfill({status:200, contentType:'text/html', body:MPP});
+    if (/^https:\/\/johnkerdoe\.github\.io\/mpp-app\/(index\.html)?(#.*)?$/.test(u)) return r.fulfill({status:200, contentType:'text/html', body:HTML});
+    return r.fulfill({status:404, body:'{}'}); });
+  await p.addInitScript(s => { if (location.hostname === 'mpp.football' || localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s)); s.mode = 'ldc'; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); }, st);
   await p.goto(APP); await p.waitForTimeout(2000);
   // 1. Le favori copié depuis les Réglages
   await p.evaluate(() => document.getElementById('bpCopy').click()); await p.waitForTimeout(300);
@@ -31,7 +35,7 @@ const MPP = '<!doctype html><meta charset="utf-8"><body>' + RAW.trim().split('\n
   const box = await m.$eval('#jkdP', e => e.innerText);
   ok(/J14 : 4 matchs lus/.test(box) && /J15 ignorée/.test(box), 'bandeau : ' + box.split('\n').slice(0, 2).join(' | '));
   await m.screenshot({path:'/tmp/mpp-points-bandeau.png'});
-  await m.click('text=Copier J14'); await m.waitForTimeout(200);
+  await m.click('#jkdP button:text-is("Copier")'); await m.waitForTimeout(200);
   const txt = await m.evaluate(() => navigator.clipboard.readText());
   console.log(txt);
   ok(/^JKDPTS1\n14;.+;20h45;AJ Auxerre;Toulouse FC;119\/119\/73;20\/25\/54$/m.test(txt), 'Auxerre–Toulouse lu (prono 1-0 déjà saisi ignoré)');
@@ -44,6 +48,12 @@ const MPP = '<!doctype html><meta charset="utf-8"><body>' + RAW.trim().split('\n
   const ttl = await p.$eval('#rTitle', e => e.textContent), msg = await p.$eval('#impStatus', e => e.textContent);
   ok(/Ligue 1/.test(ttl) && await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) === 'l1', 'compétition reconnue : ' + ttl + ' — ' + msg);
   await p.screenshot({path:'/tmp/mpp-points-jkd.png'});
+  // 4. « Envoyer à JKD+ » : JKD+ s'ouvre (adresse avec #jkd=) et affiche directement les matchs à vérifier
+  const [np] = await Promise.all([ctx.waitForEvent('page'), m.click('text=Envoyer J14 à JKD+')]);
+  np.on('pageerror', e => errs.push('JKD+ (envoi) : ' + e.message));
+  await np.waitForLoadState(); await np.waitForTimeout(2500);
+  const rows2 = await np.$$eval('#rList .qrow', rs => rs.map(r => r.querySelector('[data-n="home"]').value));
+  ok(rows2.length === 4 && rows2[0] === 'AJ Auxerre' && !/#jkd=/.test(np.url()), 'Envoyer : JKD+ ouvert, ' + rows2.length + ' matchs à vérifier, adresse nettoyée');
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close(); process.exit(fails ? 1 : 0);
 })();

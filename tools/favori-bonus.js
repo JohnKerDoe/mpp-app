@@ -37,7 +37,8 @@ for(const lg of ['l1','l2','ldc']){
 }
 localStorage.setItem(K,JSON.stringify(nx));
 const txt='JKDBONUS1\n'+out.join('\n');
-box.innerHTML='<b>JKD+ · '+got+' bonus récoltés</b><p>Touche « Copier », puis dans JKD+ : ⚙️ Réglages → Importer des bonus → coller.</p><button id="jkdC" style="font-size:16px;padding:8px 14px;border-radius:8px">Copier</button> <button id="jkdX" style="font-size:16px;padding:8px 14px;border-radius:8px">Fermer</button><textarea style="width:100%;height:90px;margin-top:8px">'+txt+'</textarea>';
+box.innerHTML='<b>JKD+ · '+got+' bonus récoltés</b><p>Touche « Envoyer à JKD+ » : JKD+ s\'ouvre et les importe tout seul.</p><button id="jkdE" style="font-size:16px;padding:8px 14px;border-radius:8px;background:#2d6;color:#000">Envoyer à JKD+</button> <button id="jkdC" style="font-size:16px;padding:8px 14px;border-radius:8px">Copier</button> <button id="jkdX" style="font-size:16px;padding:8px 14px;border-radius:8px">Fermer</button><textarea style="width:100%;height:90px;margin-top:8px">'+txt+'</textarea>';
+box.querySelector('#jkdE').onclick=()=>{const u='https://johnkerdoe.github.io/mpp-app/#jkd='+encodeURIComponent(txt);window.open(u,'_blank')||(location.href=u)};
 box.querySelector('#jkdC').onclick=()=>{const t=box.querySelector('textarea');t.select();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{box.querySelector('#jkdC').textContent='Copié ✓'},()=>{document.execCommand('copy');box.querySelector('#jkdC').textContent='Copié ✓'})};
 box.querySelector('#jkdX').onclick=()=>{box.remove();ifr.remove();window.__jkdRun=0};
 })();

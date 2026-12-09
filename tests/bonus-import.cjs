@@ -29,6 +29,11 @@ let fails = 0; const ok = (c, msg) => { console.log((c ? 'OK  ' : 'ÉCHEC ') + m
   ok(/^javascript:/.test(clip) && clip.length > 3000 && clip.length < 4600 && !/%(?![0-9A-F]{2})/.test(clip), 'favori magique copié (' + clip.length + ' caractères, encodé)');
   let code = ''; try { code = decodeURIComponent(clip.slice(11)); new Function(code); } catch (e) { code = ''; }
   ok(!!code, 'le code du favori est du JavaScript valide');
+  // « Envoyer à JKD+ » : les bonus arrivent dans l'adresse (#jkd=…) et s'importent à l'ouverture
+  const sent = 'JKDBONUS1\n2685461;ldc;J.6;Viking;Feyenoord;3-2;102/122/85;70\n2685463;ldc;J.6;Roma;Sporting;0-0;62/129/133;70';
+  await p.goto(APP + '#jkd=' + encodeURIComponent(sent)); await p.waitForTimeout(1500);
+  const st3 = await p.$eval('#bxState', e => e.textContent), msg = await p.$eval('#impStatus', e => e.textContent);
+  ok(/2 bonus ajoutés/.test(msg) && !/#jkd/.test(p.url()), 'envoi par adresse : ' + msg + ' — ' + st3);
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
   await b.close(); process.exit(fails ? 1 : 0);
 })();

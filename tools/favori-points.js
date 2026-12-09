@@ -26,9 +26,11 @@ const box=document.createElement('div');box.id='jkdP';box.style.cssText='positio
 const bt='font-size:16px;padding:8px 14px;border-radius:8px;margin:6px 6px 0 0';
 const cp=(t,b)=>{const ok=()=>b.textContent='Copié ✓';(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(ok,()=>{const z=document.createElement('textarea');z.value=t;box.appendChild(z);z.select();document.execCommand('copy');z.remove();ok()})};
 const n0=live[0];
-box.innerHTML='<b>JKD+ · points MPP</b><div>'+(n0!==undefined?'J'+n0+' : '+out.filter(x=>x.jn===n0).length+' matchs lus'+(js.length>1?' · '+js.filter(n=>n!==n0).map(n=>'J'+n).join(', ')+' ignorée(s)':''):'Aucun match lu sur cette page.')+'</div><div id="jkdB"></div><p style="margin:8px 0 0;opacity:.8">Puis dans JKD+ : onglet de la même ligue → 📋 MPP (en bas).</p>';
+box.innerHTML='<b>JKD+ · points MPP</b><div>'+(n0!==undefined?'J'+n0+' : '+out.filter(x=>x.jn===n0).length+' matchs lus'+(js.length>1?' · '+js.filter(n=>n!==n0).map(n=>'J'+n).join(', ')+' ignorée(s)':''):'Aucun match lu sur cette page.')+'</div><div id="jkdB"></div><p style="margin:8px 0 0;opacity:.8">JKD+ s\'ouvre et place les matchs dans le bon onglet.</p>';
 const B=box.querySelector('#jkdB');
-js.forEach(n=>{const b=document.createElement('button');b.style.cssText=bt;b.textContent=(n===n0?'Copier J':'J')+n;b.onclick=()=>cp(txt(n),b);B.appendChild(b);});
+const go=t=>{const u='https://johnkerdoe.github.io/mpp-app/#jkd='+encodeURIComponent(t);window.open(u,'_blank')||(location.href=u)};
+js.forEach(n=>{const b=document.createElement('button');b.style.cssText=bt+(n===n0?';background:#2d6;color:#000':'');b.textContent=(n===n0?'Envoyer J':'J')+n+(n===n0?' à JKD+':'');b.onclick=()=>go(txt(n));B.appendChild(b);});
+if(n0!==undefined){const c=document.createElement('button');c.style.cssText=bt;c.textContent='Copier';c.onclick=()=>cp(txt(n0),c);B.appendChild(c);}
 const r=document.createElement('button');r.style.cssText=bt+';opacity:.6';r.textContent='Texte brut';r.onclick=()=>cp('JKDRAW\n'+L.slice(0,400).join('\n'),r);B.appendChild(r);
 const x=document.createElement('button');x.style.cssText=bt;x.textContent='Fermer';x.onclick=()=>box.remove();B.appendChild(x);
 document.body.appendChild(box);
