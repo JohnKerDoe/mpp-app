@@ -358,6 +358,9 @@ body.cardfull{overflow:hidden}
 .viewsw button{flex:1;border:0;background:transparent;color:var(--ink-2);font:inherit;font-weight:800;font-size:14px;padding:9px 6px;border-radius:9px;cursor:pointer}
 .viewsw button[aria-selected="true"]{background:var(--acc);color:#fff}
 body.vb .panel,body.vb .recap,body.vb #list,body.vb #review{display:none !important}
+#todaySec{display:none}body.vt:not(.vb) #todaySec{display:block}body.vt .panel,body.vt .recap:not(#todaySec),body.vt #list,body.vt #review{display:none !important}
+.tpill{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-right:6px;color:#fff}.tpill.l1{background:#1450E6}.tpill.l2{background:#0B7A5F}.tpill.ldc{background:#3A1C8C}
+.sheet-in h3.fold{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 4px;margin:6px 0 0;border-bottom:1px solid var(--line)}.sheet-in h3.fold::after{content:'▸';font-size:14px}.sheet-in h3.fold.open::after{content:'▾'}.sheet-in section.grp.shut{display:none}
 #bilanView .row{margin-top:0}
 #ligueView section.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
 #ligueView h3{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:18px 0 8px}
@@ -582,6 +585,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   <input type="file" id="bFile" accept="image/*" multiple hidden>
 
+  <section class="recap" id="todaySec">
+    <h2 class="day"><span id="todayTitle">Aujourd'hui</span></h2>
+    <ul id="todayList"></ul>
+  </section>
+
   <section class="recap">
     <h2 class="day"><span id="recapTitle">Pronos conseillés</span><span class="rbtns"><button class="editm" id="qrOpen" type="button" hidden>🏁 Résultats</button><button class="editm" id="clearDone" type="button" hidden>🗑 Journée</button><button class="editm" id="editList" type="button">✏️ Matchs</button></span></h2>
     <ul id="recapList"></ul>
@@ -674,7 +682,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 12h45</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 13h30</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -1672,17 +1680,53 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var fd = e.target.closest('[data-fold]'); if (fd){ foldToggle(fd.dataset.fold); return; }
     var li = e.target.closest('li[data-k]'); if (li) openFromRecap(li);
   });
+  $('todayList').addEventListener('click', function(e){ var li = e.target.closest('li[data-tm]'); if (li) openToday(li); });
+  $('todayList').addEventListener('keydown', function(e){ if (e.key !== 'Enter' && e.key !== ' ') return; var li = e.target.closest('li[data-tm]'); if (li){ e.preventDefault(); openToday(li); } });
   $('recapList').addEventListener('keydown', function(e){
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var fd = e.target.closest('[data-fold]'); if (fd){ e.preventDefault(); foldToggle(fd.dataset.fold); return; }
     var li = e.target.closest('li[data-k]'); if (li){ e.preventDefault(); openFromRecap(li); }
   });
 
+  var TODAY = false;   // vue « Aujourd'hui » : les matchs du jour des 3 compétitions (non mémorisée)
   function renderTabs(){
-    $('tabs').innerHTML = MODES.map(function(x){
-      return '<button type="button" role="tab" data-mode="' + x.id + '" aria-selected="' + (x.id === S.mode) + '" aria-label="' + x.name + '">' +
+    $('tabs').innerHTML = '<button type="button" role="tab" data-mode="today" aria-selected="' + TODAY + '" aria-label="Matchs du jour, toutes compétitions"><span class="tl">Auj.</span></button>' +
+      MODES.map(function(x){
+      return '<button type="button" role="tab" data-mode="' + x.id + '" aria-selected="' + (!TODAY && x.id === S.mode) + '" aria-label="' + x.name + '">' +
         '<span class="tl">' + x.short + '</span></button>';
     }).join('');
+  }
+  // Matchs du jour (ou du prochain jour de match) des trois compétitions, triés par heure
+  function renderToday(){
+    var keep = S.mode, now = Date.now(), all = [];
+    var dayKey = function(t){ var d = new Date(t); return d.getFullYear() * 1e4 + d.getMonth() * 100 + d.getDate(); };
+    MODES.forEach(function(md){
+      S.mode = md.id;
+      (S.data[md.id] || []).forEach(function(m){ var ko = kickoff(m); if (isFinite(ko) && !m.rep) all.push({md:md, m:m, ko:ko}); });
+    });
+    var today = dayKey(now), target = all.some(function(x){ return dayKey(x.ko) === today; }) ? today : null;
+    if (target === null){ var fut = all.filter(function(x){ return x.ko > now; }).sort(function(a, b){ return a.ko - b.ko; })[0]; if (fut) target = dayKey(fut.ko); }
+    var rows = all.filter(function(x){ return dayKey(x.ko) === target; }).sort(function(a, b){ return a.ko - b.ko || MODES.indexOf(a.md) - MODES.indexOf(b.md); });
+    var html = '', prevT = null;
+    rows.forEach(function(x){
+      S.mode = x.md.id;
+      var c; try { c = calc(x.m); } catch (e) { c = {}; }
+      var st = matchState(x.m), t = new Date(x.ko), hh = ('0' + t.getHours()).slice(-2) + 'h' + ('0' + t.getMinutes()).slice(-2);
+      if (hh !== prevT){ html += '<li class="rsep" aria-hidden="true">' + hh + '</li>'; prevT = hh; }
+      var sc = c.ev ? scoreOf(c, c.best) : '?', lv = c.level || '';
+      var q = x.m.qr, lb = st === 'live' ? '<span class="lb live"><span class="ldot" style="background:#fff"></span>LIVE</span>' : st === 'done' ? '<span class="lb done">' + (!q ? 'FIN' : q.ex ? '🎯 +' + q.bonus : q.ok ? '✓' : '✗') + '</span>' : '';
+      html += '<li data-tm="' + x.md.id + '" data-k="' + esc(mkey(x.m)) + '" role="button" tabindex="0"' + (st !== 'pre' ? ' class="' + st + '"' : '') + '><span class="rm"><span class="mt"><span class="tpill ' + x.md.id + '">' + x.md.short + '</span>' +
+        '<span class="' + (c.best === 0 ? 'win lv-' + lv : '') + '">' + esc(x.m.home) + '</span><span class="sc lv-' + lv + '">' + sc + '</span><span class="' + (c.best === 2 ? 'win lv-' + lv : '') + '">' + esc(x.m.away) + '</span></span></span>' +
+        '<span class="rp">' + lb + (c.ev ? '<em>' + nf1.format(c.ev[c.best]) + ' pts</em>' : '') + '</span></li>';
+    });
+    S.mode = keep;
+    var lbl = target === today ? 'Aujourd\'hui' : target === null ? 'Aucun match à venir' : 'Prochain jour de match · ' + new Date(Math.floor(target / 1e4), Math.floor(target / 100) % 100, target % 100).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+    $('todayTitle').textContent = lbl;
+    $('todayList').innerHTML = html || '<li class="empty">Aucun match enregistré pour ce jour.</li>';
+  }
+  function openToday(li){
+    TODAY = false; S.mode = li.dataset.tm; renderAll(); save();
+    var l = [].filter.call(document.querySelectorAll('#recapList li[data-k]'), function(x){ return x.getAttribute('data-k') === li.dataset.k; })[0]; if (l) openFromRecap(l);
   }
 
   var BGS = {light:{l1:'#E4ECFF', l2:'#DDF4EC', ldc:'#ECE6F8'}, dark:{l1:'#0C1633', l2:'#08201A', ldc:'#160F2E'}};
@@ -1740,6 +1784,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var jt = tabJ();   // numéro de journée lu sur la capture MPP
     $('recapTitle').textContent = jt ? jt + (jt === 1 ? 're' : 'e') + ' journée' : 'Pronos conseillés';
     document.body.setAttribute('data-mode', S.mode);
+    document.body.classList.toggle('vt', TODAY);
+    if (TODAY) renderToday();
     applyTheme();
     document.documentElement.style.backgroundColor = BGS[theme()][S.mode];
     var tc = document.querySelector('meta[name="theme-color"]');
@@ -1773,6 +1819,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   $('tabs').addEventListener('click', function(e){
     var b = e.target.closest('button[data-mode]');
     if (!b) return;
+    if (b.dataset.mode === 'today'){ TODAY = true; if (VIEW !== 'pronos') closeBilans(); renderAll(); window.scrollTo(0, 0); return; }
+    TODAY = false;
     S.mode = b.dataset.mode;
     renderAll(); save();
   });
@@ -2152,8 +2200,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   $('bpCopy').addEventListener('click', function(){
     var t = bmUrl(BP_CODE);
     var done = function(){ status('Favori des points copié : crée un favori Chrome nommé jkdpoints et colle-le comme adresse.', 'ok'); };
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case « bonus » et copie-le.', 'warn'); });
-    else { $('bxText').value = t; $('bxText').select(); }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ grpOpen('bxText'); $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case « bonus » et copie-le.', 'warn'); });
+    else { grpOpen('bxText'); $('bxText').value = t; $('bxText').select(); }
   });
   function bxState(){
     var n = Object.keys(S.bonusExtra || {}).length;
@@ -2162,8 +2210,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   $('bxCopy').addEventListener('click', function(){
     var t = bmUrl(BX_CODE);
     var done = function(){ status('Favori magique copié : crée un favori Chrome et colle-le comme adresse (voir « Comment l\'installer »).', 'ok'); };
-    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case et copie-le.', 'warn'); });
-    else { $('bxText').value = t; $('bxText').select(); }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ grpOpen('bxText'); $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case et copie-le.', 'warn'); });
+    else { grpOpen('bxText'); $('bxText').value = t; $('bxText').select(); }
   });
   $('bxImport').addEventListener('click', function(){
     var lines = $('bxText').value.split(/\n+/), add = 0, seen = 0;
@@ -2222,7 +2270,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (!key && !opKey()){
       status('Ajoute d\'abord ta clé The Odds API dans les réglages ⚙️.');
       openSettings();
-      $('apiKey').focus();
+      grpOpen('apiKey'); $('apiKey').focus();
       return;
     }
     var mode = MODES.filter(function(x){ return x.id === S.mode; })[0];
@@ -2825,6 +2873,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   });
 
   /* ---------- réglages ---------- */
+  // Réglages : chaque rubrique se replie (fermées à l'ouverture), grpOpen() ouvre celle d'un champ
+  document.querySelectorAll('#settings .sheet-in > h3').forEach(function(h){
+    var g = h.nextElementSibling; if (!g || !g.classList.contains('grp')) return;
+    h.classList.add('fold'); h.setAttribute('role', 'button'); h.tabIndex = 0; g.classList.add('shut');
+    var tg = function(){ var o = g.classList.toggle('shut'); h.classList.toggle('open', !o); h.setAttribute('aria-expanded', String(!o)); };
+    h.addEventListener('click', tg);
+    h.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tg(); } });
+  });
+  function grpOpen(id){ var g = $(id) && $(id).closest('section.grp'); if (g && g.classList.contains('shut')){ g.classList.remove('shut'); var h = g.previousElementSibling; if (h) h.classList.add('open'); } }
   function openSettings(){
     fillRules();
     if (ghTok()){ $('ghToken').placeholder = 'Jeton enregistré'; syncSay(syncWhen()); } else syncSay('désactivée');
@@ -3175,9 +3232,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       active = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 1.8 * Math.abs(dy)) return;
-      var i = MODES.map(function(x){ return x.id; }).indexOf(S.mode), j = i + (dx < 0 ? 1 : -1);
-      if (j < 0 || j >= MODES.length) return;
-      var btn = $('tabs').querySelector('[data-mode="' + MODES[j].id + '"]');
+      var ids = (VIEW === 'pronos' ? ['today'] : []).concat(MODES.map(function(x){ return x.id; }));   // Auj. n'existe que dans Pronos
+      var i = ids.indexOf(TODAY ? 'today' : S.mode), j = i + (dx < 0 ? 1 : -1);
+      if (j < 0 || j >= ids.length) return;
+      var btn = $('tabs').querySelector('[data-mode="' + ids[j] + '"]');
       if (!btn) return;
       document.body.classList.remove('swL', 'swR');
       void document.body.offsetWidth;
@@ -3447,6 +3505,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   $('viewSw').addEventListener('click', function(e){
     var b = e.target.closest('[data-view]'); if (!b) return;
+    if (b.dataset.view !== 'pronos' && TODAY){ TODAY = false; renderAll(); }
     if (b.dataset.view === 'bilans') openBilans(); else if (b.dataset.view === 'ligue'){ setView('ligue'); renderLigue(); } else closeBilans();
   });
   function openBilans(){
