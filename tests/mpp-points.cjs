@@ -18,7 +18,7 @@ const MPP = '<!doctype html><meta charset="utf-8"><body>' + RAW.trim().split('\n
   const ctx = await b.newContext({viewport:{width:412,height:900}, timezoneId:'Europe/Paris', permissions:['clipboard-read', 'clipboard-write']});
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await ctx.route('https://**/*', r => r.request().url().startsWith('https://mpp.football/') ? r.fulfill({status:200, contentType:'text/html', body:MPP}) : r.fulfill({status:404, body:'{}'}));
-  await p.addInitScript(s => { if (location.protocol !== 'file:' || localStorage.getItem('mpp-esperance-v2')) return; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); }, st);
+  await p.addInitScript(s => { if (location.protocol !== 'file:' || localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s)); s.mode = 'ldc'; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); }, st);
   await p.goto(APP); await p.waitForTimeout(2000);
   // 1. Le favori copié depuis les Réglages
   await p.evaluate(() => document.getElementById('bpCopy').click()); await p.waitForTimeout(300);
@@ -41,6 +41,8 @@ const MPP = '<!doctype html><meta charset="utf-8"><body>' + RAW.trim().split('\n
   await p.evaluate(() => document.getElementById('qPaste').click()); await p.waitForTimeout(500);
   const rows = await p.$$eval('#rList .qrow', rs => rs.map(r => r.querySelector('[data-n="home"]').value + '–' + r.querySelector('[data-n="away"]').value + ' ' + [...r.querySelectorAll('[data-q="pts"]')].map(i => i.value).join('/')));
   ok(rows.length === 4 && rows[0] === 'AJ Auxerre–Toulouse FC 119/119/73', 'écran de vérification : ' + rows.join(' · '));
+  const ttl = await p.$eval('#rTitle', e => e.textContent), msg = await p.$eval('#impStatus', e => e.textContent);
+  ok(/Ligue 1/.test(ttl) && await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) === 'l1', 'compétition reconnue : ' + ttl + ' — ' + msg);
   await p.screenshot({path:'/tmp/mpp-points-jkd.png'});
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close(); process.exit(fails ? 1 : 0);

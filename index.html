@@ -673,7 +673,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 12h15</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 12h30</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2585,13 +2585,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (!/^JKDPTS1/.test(t)){ if (t) status('Ce texte ne vient pas du favori jkdpoints.', 'warn'); return; }
     var found = parsePts(t);
     if (!found.length){ status('Aucun match dans le texte copié.', 'warn'); return; }
+    // Quelle compétition ? On compare les équipes lues à celles déjà vues dans chaque onglet (matchs, archives, bilans)
+    var best = null, bestN = 0, moved = '';
+    MODES.forEach(function(md){
+      var known = [];
+      var add = function(m){ if (m){ known.push(m.home); known.push(m.away); } };
+      (S.data[md.id] || []).forEach(add);
+      var ar = (S.archive || {})[md.id] || {}; Object.keys(ar).forEach(function(k){ (ar[k].matches || []).forEach(add); });
+      ((S.bilans || {})[md.id] || []).forEach(function(b){ (b.matches || []).forEach(add); });
+      var n = 0;
+      found.forEach(function(x){ [x.home, x.away].forEach(function(t){ if (t && known.some(function(k){ return k && sameTeam(k, t); })) n++; }); });
+      if (n > bestN){ best = md.id; bestN = n; }
+    });
+    if (best && bestN >= found.length && best !== S.mode){ S.mode = best; renderAll(); save(); moved = ' (onglet changé automatiquement)'; }
     pending = found;
     renderReview();
     $('rRaw').hidden = true;
     $('review').hidden = false;
     $('review').scrollIntoView({block:'start'});
     var jn = found[0].jn, mode = MODES.filter(function(x){ return x.id === S.mode; })[0];
-    status(found.length + ' match' + (found.length > 1 ? 's' : '') + (jn ? ' de la J' + jn : '') + ' lus sur MPP pour l\'onglet ' + mode.name + '. Vérifie-les ci-dessous, puis valide.');
+    status(found.length + ' match' + (found.length > 1 ? 's' : '') + (jn ? ' de la J' + jn : '') + ' lus sur MPP pour l\'onglet ' + mode.name + moved + '. Vérifie-les ci-dessous, puis valide.');
   });
   $('capGo').addEventListener('click', function(){ $('capAsk').hidden = true; $('qFile').click(); });
   $('capNo').addEventListener('click', function(){ $('capAsk').hidden = true; });
