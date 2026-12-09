@@ -15,7 +15,7 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
 (async () => {
   const b = await chromium.launch({executablePath:process.env.PW_CHROME || '/opt/pw-browsers/chromium'});
   const ctx = await b.newContext({viewport:{width:412,height:900}, timezoneId:'Europe/Paris', hasTouch:true});
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  let p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await ctx.route('https://**/*', r => r.fulfill({status:404, body:'{}'}));
   await p.addInitScript(([s, a, c]) => { if (localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s));
     s.data.l1 = (s.data.l1 || []).concat([a]); s.data.ldc = (s.data.ldc || []).concat([c]); s.mode = 'l2'; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); },
@@ -38,6 +38,13 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
   ok(tChg.every(k => rChg.indexOf(k) >= 0), 'mêmes repères de changement que dans l\'onglet LdC (' + tChg.filter(k => /\*$/.test(k)).length + ' modifiés)');
   ok(tChg.some(k => /probaville.*\*$/.test(k)), 'Probaville marqué comme prono modifié');
   await p.click('#tabs button[data-mode="today"]'); await p.waitForTimeout(300);
+  // 🎯 Scores depuis Auj. : agit sur les compétitions du jour (ici L1 et LdC), pas sur l'onglet caché
+  const calls = []; await p.route('https://api.the-odds-api.com/**', r => { calls.push(r.request().url()); r.fulfill({status:200, contentType:'application/json', headers:{'x-requests-remaining':'400'}, body:'[]'}); });
+  await p.evaluate(() => { localStorage.setItem('mpp-odds-key', 'TESTKEY'); });
+  const md0 = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
+  await p.click('#fetchCS'); await p.waitForTimeout(2500);
+  const msgCS = await p.$eval('#impStatus', e => e.textContent);
+  ok(!/Rien à mettre à jour/.test(msgCS) && await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) === md0 && calls.length >= 2, '🎯 Scores depuis Auj. (mode ' + await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) + ') : ' + calls.length + ' requête(s), onglet d\'origine gardé — « ' + msgCS.slice(0, 70) + ' »');
   await p.click('#todayList li[data-tm] >> text=Testville'); await p.waitForTimeout(1200);
   const mode = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
   ok(mode === 'l1' && await p.isVisible('#recapList'), 'toucher un match ouvre son onglet (L1)');
@@ -46,7 +53,9 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
     const el = document.querySelector('#recapList') || document.body, mkT = x => new Touch({identifier:1, target:el, clientX:x, clientY:400});
     el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[mkT(a)], changedTouches:[mkT(a)]}));
     el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[mkT(z)]})); }, [x1, x2]); await p.waitForTimeout(300); };
-  await p.keyboard.press('Escape'); await p.waitForTimeout(800);   // la fiche se ferme par un retour arrière de l'historique : on le laisse finir
+  // Nouvelle ouverture de l'appli (nouvel onglet : évite le retour arrière d'historique de la fiche ouverte)
+  await p.waitForTimeout(800); await p.close();
+  p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(APP); await p.waitForTimeout(1500);
   const sel = () => p.$eval('#tabs [aria-selected="true"]', e => e.dataset.mode);
   ok(await sel() === 'l1', 'au rechargement : onglet L1');

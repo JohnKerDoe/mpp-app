@@ -686,7 +686,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 15h30</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 17h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2282,7 +2282,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     el.hidden = false;
   }
 
-  $('fetchOdds').addEventListener('click', async function(){
+  // Vue « Auj. » : 🔄 Cotes et 🎯 Scores travaillent sur chaque compétition qui a encore des matchs aujourd'hui
+  async function forToday(fn){
+    if (!TODAY) return fn();
+    var keep = S.mode, end = new Date(); end.setHours(23, 59, 59, 999);
+    var mds = MODES.filter(function(md){ return (S.data[md.id] || []).some(function(m){ var ko = kickoff(m); return matchState(m) === 'pre' && isFinite(ko) && ko <= end.getTime(); }); });
+    if (!mds.length){ status('Aucun match à venir aujourd\'hui : rien à mettre à jour, aucune requête utilisée.'); return; }
+    for (var i = 0; i < mds.length; i++){ S.mode = mds[i].id; try { await fn(); } catch (e) {} }
+    S.mode = keep; renderAll(); save();
+  }
+  async function doOdds(){
     var key = getKey();
     if (!key && !opKey()){
       status('Ajoute d\'abord ta clé The Odds API dans les réglages ⚙️.');
@@ -2348,7 +2357,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     } finally {
       btn.disabled = false; btn.textContent = '🔄 Cotes';
     }
-  });
+  }
+  $('fetchOdds').addEventListener('click', function(){ forToday(doOdds); });
 
   $('saveKey').addEventListener('click', function(){
     var k = $('apiKey').value.trim();
@@ -2987,7 +2997,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     return isFinite(h) && isFinite(a) ? h + '-' + a : null;
   }
 
-  $('fetchCS').addEventListener('click', async function(){
+  async function doCS(){
     if (opKey()) return csFromOddsPapi();
     var key = getKey();
     if (!key){ status('Ajoute d\'abord ta clé The Odds API dans les réglages ⚙️.'); openSettings(); return; }
@@ -3044,7 +3054,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     } finally {
       btn.disabled = false; btn.textContent = '🎯 Scores';
     }
-  });
+  }
+  $('fetchCS').addEventListener('click', function(){ forToday(doCS); });
 
 
   /* ---------- OddsPapi : test des cotes score exact ---------- */
@@ -4574,6 +4585,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   function applyState(st, msg){
     var mode = S.mode;
+    // Les bonus importés ne se perdent jamais : un appareil avec une ancienne version de JKD+ peut envoyer un état sans eux
+    st.bonusExtra = Object.assign({}, S.bonusExtra || {}, st.bonusExtra || {});
+    if (!Object.keys(st.bonusExtra).length) delete st.bonusExtra;
+    bonusData.c = null;
     syncApplying = true;
     S = st; S.mode = mode; S.method = 'pow';
     Object.keys(S.bilans || {}).forEach(function(k){ S.bilans[k].sort(function(x, y){ return (y.jn || 0) - (x.jn || 0); }); });
@@ -4627,8 +4642,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       if (at === mine) lsSet(KEY_SYNCAT, String(at));
       else if (remCh && !locCh){
         // Seul l'autre appareil a changé : on prend ses données (en gardant l'onglet affiché ici)
+        var nRem = Object.keys(o.state.bonusExtra || {}).length;
         applyState(o.state, '🔄 Données mises à jour depuis ton autre appareil.');
         lsSet(KEY_SYNCAT, String(at));
+        // L'autre appareil n'avait pas tous les bonus importés ici : on les lui renvoie
+        if (Object.keys(S.bonusExtra || {}).length > nRem){ S.savedAt = Date.now(); save(); pushAfter = true; }
       } else if (locCh && !remCh) pushAfter = true;                      // seul cet appareil a changé
       else {
         // Les deux appareils ont changé depuis la dernière synchro : on fusionne au lieu d'écraser
