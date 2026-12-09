@@ -11,15 +11,8 @@ const card = (j, t, rh, h, ra, a, p, c, pr) => `<div class="m"><div>J.${j} - ${t
 // Dates relatives à aujourd'hui (le test doit marcher n'importe quel jour)
 const J = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'], MO = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const dl = n => { const d = new Date(Date.now() + n * 864e5); return J[d.getDay()].replace(/^./, x => x.toUpperCase()) + ' ' + d.getDate() + ' ' + MO[d.getMonth()]; };
-const MPP = `<!doctype html><meta charset="utf-8"><body><h1>MES PRONOS</h1><div>Ligue 1</div><div>Ligue 2</div><div>Champions</div><div>NOUVELLE COMPÉTITION ?</div>
-<div><span>${dl(3)}</span><span>1 / 3</span></div>
-${card(14,'21h00','3e','Lens','9e','Nice',[85,121,110],[40,30,30],[1,0])}
-${card(14,'17h00','1er','Paris SG','12e','Rennes',[30,150,180],[70,18,12])}
-<div><span>${dl(4)}</span><span>0 / 1</span></div>
-${card(14,'20h45','5e','Marseille','8e','Lyon',[64,124,118],[50,27,23])}
-<div><span>${dl(10)}</span><span>0 / 1</span></div>
-${card(15,'21h00','2e','Monaco','14e','Brest',[55,128,140],[60,25,15])}
-<nav>Mes Pronos Résultats Classements Mes ligues Profil</nav></body>`;
+const RAW = fs.readFileSync(path.join(__dirname, 'fixtures', 'mpp-mes-pronos.txt'), 'utf8').replace('@D1', dl(2)).replace('@D2', dl(3)).replace('@D3', dl(4)).replace('@D4', dl(10));
+const MPP = '<!doctype html><meta charset="utf-8"><body>' + RAW.trim().split('\n').map(l => '<div>' + l + '</div>').join('') + '</body>';
 (async () => {
   const b = await chromium.launch({executablePath:process.env.PW_CHROME || '/opt/pw-browsers/chromium'});
   const ctx = await b.newContext({viewport:{width:412,height:900}, timezoneId:'Europe/Paris', permissions:['clipboard-read', 'clipboard-write']});
@@ -36,18 +29,18 @@ ${card(15,'21h00','2e','Monaco','14e','Brest',[55,128,140],[60,25,15])}
   const m = await ctx.newPage(); m.on('pageerror', e => errs.push('MPP : ' + e.message));
   await m.goto('https://mpp.football/'); await m.evaluate(code); await m.waitForTimeout(300);
   const box = await m.$eval('#jkdP', e => e.innerText);
-  ok(/J14 : 3 matchs lus/.test(box) && /J15 ignorée/.test(box), 'bandeau : ' + box.split('\n').slice(0, 2).join(' | '));
+  ok(/J14 : 4 matchs lus/.test(box) && /J15 ignorée/.test(box), 'bandeau : ' + box.split('\n').slice(0, 2).join(' | '));
   await m.screenshot({path:'/tmp/mpp-points-bandeau.png'});
   await m.click('text=Copier J14'); await m.waitForTimeout(200);
   const txt = await m.evaluate(() => navigator.clipboard.readText());
   console.log(txt);
-  ok(/^JKDPTS1\n14;.+;21h00;Lens;Nice;85\/121\/110;40\/30\/30$/m.test(txt), 'Lens–Nice lu (prono 1-0 déjà saisi ignoré)');
-  ok(/;Paris SG;Rennes;30\/150\/180;/.test(txt) && /;Marseille;Lyon;64\/124\/118;/.test(txt) && !/Monaco/.test(txt), 'la J15 n\'est pas copiée');
+  ok(/^JKDPTS1\n14;.+;20h45;AJ Auxerre;Toulouse FC;119\/119\/73;20\/25\/54$/m.test(txt), 'Auxerre–Toulouse lu (prono 1-0 déjà saisi ignoré)');
+  ok(/;17h15;Paris SG;Paris FC;49\/136\/150;80\/15\/5/.test(txt) && /;OL;OM;79\/119\/111;/.test(txt) && !/LOSC/.test(txt), 'la J15 n\'est pas copiée');
   // 3. Collage dans JKD+
   await p.bringToFront();
   await p.evaluate(() => document.getElementById('qPaste').click()); await p.waitForTimeout(500);
   const rows = await p.$$eval('#rList .qrow', rs => rs.map(r => r.querySelector('[data-n="home"]').value + '–' + r.querySelector('[data-n="away"]').value + ' ' + [...r.querySelectorAll('[data-q="pts"]')].map(i => i.value).join('/')));
-  ok(rows.length === 3 && rows[0] === 'Lens–Nice 85/121/110', 'écran de vérification : ' + rows.join(' · '));
+  ok(rows.length === 4 && rows[0] === 'AJ Auxerre–Toulouse FC 119/119/73', 'écran de vérification : ' + rows.join(' · '));
   await p.screenshot({path:'/tmp/mpp-points-jkd.png'});
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close(); process.exit(fails ? 1 : 0);

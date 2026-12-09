@@ -9,18 +9,15 @@ const now=new Date();let day='',dt=null,jn=null,tm='',out=[];
 for(let i=0;i<L.length;i++){
   const s=L[i],d=s.match(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+(\d{1,2})\s+([a-zéèûô]+)/i);
   if(d){const m=M.indexOf(d[3].toLowerCase());day=s.slice(0,d[0].length);if(m>=0){let y=now.getFullYear();if(m<now.getMonth()-5)y++;if(m>now.getMonth()+6)y--;dt=[y,m,+d[2]];}continue;}
-  const j=s.match(/J\.?\s?(\d{1,2})/);if(j&&s.length<20)jn=+j[1];
-  const t=s.match(/(\d{1,2})h(\d{2})/);if(t&&s.length<20)tm=t[1]+'h'+t[2];
-  if(!isInt(s))continue;
-  let e=i;while(e+1<L.length&&isInt(L[e+1]))e++;
-  if(e-i<2){i=e;continue;}
-  const p=L.slice(e-2,e+1).map(Number);i=e;
-  if(p.some(v=>v<5||v>500))continue;
-  let h='';for(let k=e-3;k>=0&&k>e-12;k--){if(isTxt(L[k])&&!/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/i.test(L[k])){h=L[k];break;}}
-  let c=[],k=e+1;while(k<L.length&&c.length<3&&isPct(L[k])){c.push(parseInt(L[k]));k++;}
-  let a='';for(let q=k;q<L.length&&q<k+6;q++){if(isTxt(L[q])){a=L[q];break;}}
+  const j=s.match(/^J\.?\s?(\d{1,2})$/);if(!j)continue;
+  jn=+j[1];let k=i+1;tm='';
+  while(k<L.length&&k<i+4&&!isInt(L[k])&&!isPct(L[k])){const t=L[k].match(/(\d{1,2})h(\d{2})/);if(t)tm=t[1]+'h'+t[2];k++;}
+  let n=[],c=[];while(k<L.length&&(isInt(L[k])||isPct(L[k]))){if(isPct(L[k]))c.push(parseInt(L[k]));else n.push(+L[k]);k++;}
+  const p=n.slice(-3);if(p.length<3||p.some(v=>v<5||v>500))continue;
+  let h='';for(let q=i-1;q>=0&&q>i-5;q--){if(isTxt(L[q])){h=L[q];break;}}
+  let a='';for(let q=k;q<L.length&&q<k+4;q++){if(isTxt(L[q])){a=L[q];break;}}
   const ts=dt&&tm?new Date(dt[0],dt[1],dt[2],+tm.split('h')[0],+tm.split('h')[1]).getTime():null;
-  out.push({jn,day,tm,h,a,p,c,ts});
+  out.push({jn,day,tm,h,a,p,c:c.slice(-3),ts});i=k-1;
 }
 const js=[...new Set(out.map(x=>x.jn))].filter(x=>x!==null).sort((x,y)=>x-y);
 const live=js.filter(n=>out.some(x=>x.jn===n&&(!x.ts||x.ts>now-3*3600e3)));
