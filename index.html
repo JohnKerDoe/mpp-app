@@ -686,7 +686,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 14h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 14h15</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -1132,10 +1132,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var sig = dataSig(), changed = sig !== lastSig;
     lastSig = sig;
     if (changed && !syncApplying) S.savedAt = Date.now();
+    if (noWrite) return;   // reprise des données d'une autre fenêtre : on ne réécrit pas (sinon les deux fenêtres se renvoient la balle)
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     if (changed && !syncApplying && typeof syncPush === 'function') syncPush();
   }
-  var syncApplying = false, lastSig = '', modeSig = {};
+  var syncApplying = false, noWrite = false, lastSig = '', modeSig = {};
   function resetModeSigs(){ MODES.forEach(function(md){ modeSig[md.id] = JSON.stringify(S.data[md.id]); }); }
   function dataSig(){ var m = S.mode, t = S.savedAt; delete S.mode; delete S.savedAt; var x = JSON.stringify(S); S.mode = m; if (t) S.savedAt = t; return x; }
   function load(){
@@ -2542,7 +2543,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var jj = row.querySelector('[data-n="jn"]'); if (jj){ var v = parseInt(jj.value, 10); x.jn = v > 0 ? v : null; }
     });
   }
-  function closeReview(){ pending = []; editMode = false; $('review').hidden = true; }
+  function closeReview(){ pending = []; editMode = false; $('review').hidden = true; if (fromPending){ fromPending = false; try { localStorage.removeItem('jkd-pts-pending'); } catch (e) {} } }
+  var fromPending = false;
   // Modifier la liste des matchs de l'onglet : ajout manuel, suppression, ordre
   var editMode = false, editMoved = false;
   function toLocalInput(ts){ var d = new Date(ts); if (!ts || isNaN(d)) return ''; d = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); }
@@ -2700,8 +2702,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var t = ''; try { t = decodeURIComponent(h.slice(5)).trim(); } catch (e) {}
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     if (/^JKDBONUS1/.test(t)) importBonus(t);
-    else if (/^JKDPTS1/.test(t)) importPts(t);
+    else if (/^JKDPTS1/.test(t)){
+      // Gardé en attente jusqu'à validation : si JKD+ est aussi ouvert en appli, il affiche le même écran de vérification
+      try { localStorage.setItem('jkd-pts-pending', JSON.stringify({t:t, at:Date.now()})); } catch (e) {}
+      importPts(t); fromPending = true;
+    }
   }
+  function checkPending(){
+    var x = null; try { x = JSON.parse(localStorage.getItem('jkd-pts-pending') || 'null'); } catch (e) {}
+    if (!x){ if (fromPending && !$('review').hidden){ closeReview(); renderAll(); } return; }   // validé ou annulé dans l'autre fenêtre
+    if (Date.now() - x.at > 12 * 36e5){ try { localStorage.removeItem('jkd-pts-pending'); } catch (e) {} return; }
+    if ($('review').hidden){ importPts(x.t); fromPending = true; }
+  }
+  // Une autre fenêtre JKD+ (onglet Chrome ouvert par un favori, ou l'appli) a enregistré : on reprend ses données ici
+  function sigOf(o){ var c = JSON.parse(JSON.stringify(o)); delete c.mode; delete c.savedAt; return JSON.stringify(c); }
+  window.addEventListener('storage', function(e){
+    if (e.key === 'jkd-pts-pending'){ checkPending(); return; }
+    if (e.key === KEY && e.newValue) adoptStored(e.newValue);
+  });
+  function adoptStored(str){
+    try {
+      var o = JSON.parse(str); if (!o || !o.data || sigOf(o) === dataSig()) return;
+      var mode = S.mode, m2 = mergeStates(o, S);
+      syncApplying = true; noWrite = true;
+      S = m2; S.mode = mode; S.method = 'pow';
+      Object.keys(S.bilans || {}).forEach(function(k){ S.bilans[k].sort(function(x, y){ return (y.jn || 0) - (x.jn || 0); }); });
+      bonusData.c = null; bonusHist.c = null;
+      applyTeamPrefs(); renderAll(); bxState(); lastSig = dataSig(); resetModeSigs();
+    } catch (err) {}
+    syncApplying = false; noWrite = false;
+  }
+  // Au retour sur l'appli (Android peut l'avoir mise en pause) : on relit ce que l'autre fenêtre a enregistré
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState !== 'visible') return;
+    var raw = null; try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (raw) adoptStored(raw);
+    checkPending();
+  });
   window.addEventListener('hashchange', hashImport);
   $('capGo').addEventListener('click', function(){ $('capAsk').hidden = true; $('qFile').click(); });
   $('capNo').addEventListener('click', function(){ $('capAsk').hidden = true; });
@@ -3218,7 +3255,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   if (!load()) seed();
   lastSig = dataSig(); resetModeSigs();
   if (/[?&]share=1/.test(location.search)) setTimeout(handleShared, 300);
-  if (/^#jkd=/.test(location.hash)) setTimeout(hashImport, 400);
+  if (/^#jkd=/.test(location.hash)) setTimeout(hashImport, 400); else setTimeout(checkPending, 600);
   // Raccourcis de l'icône (appui long) : ouvrir un onglet, ou lancer l'import d'une capture
   (function(){
     var q = new URLSearchParams(location.search), tab = q.get('tab'), act = q.get('action');
