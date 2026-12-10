@@ -363,6 +363,7 @@ body.cardfull{overflow:hidden}
 body.vb .panel,body.vb .recap,body.vb #list,body.vb #review{display:none !important}
 #todaySec{display:none}body.vt:not(.vb) #todaySec{display:block}body.vt .panel,body.vt .recap:not(#todaySec),body.vt #list,body.vt #review{display:none !important}
 .tpill{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-right:6px;color:#fff}.tpill.l1{background:#1450E6}.tpill.l2{background:#0B7A5F}.tpill.ldc{background:#3A1C8C}
+.bxm{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13.5px}.bxm span{flex:1;min-width:0}.bxm input{width:70px;padding:6px;font-size:15px}.bxm button{padding:6px 10px}
 .sheet-in h3.fold{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 4px;margin:6px 0 0;border-bottom:1px solid var(--line)}.sheet-in h3.fold::after{content:'▸';font-size:14px}.sheet-in h3.fold.open::after{content:'▾'}.sheet-in section.grp.shut{display:none}
 #bilanView .row{margin-top:0}
 #ligueView section.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
@@ -686,7 +687,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>9/12 · 19h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>10/12 · 14h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -722,6 +723,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     <h3>Bonus de score exact (MPP)</h3>
     <section class="grp">
       <p class="note" id="bxState"></p>
+      <div id="bxMiss"></div>
       <div class="row" style="margin-top:8px"><button class="btn2" id="bxCopy" type="button">📋 Copier le favori magique</button></div>
       <details style="margin-top:6px"><summary class="note">Comment l'installer (une seule fois)</summary>
         <p class="note">1. Touche « Copier le favori magique ». 2. Dans Chrome, ajoute n'importe quelle page aux favoris (☆), puis modifie ce favori : nom <b>jkdbonus</b>, et colle le texte copié à la place de l'adresse. 3. Chaque semaine : ouvre mpp.football dans Chrome (connecté), tape <b>jkdbonus</b> dans la barre d'adresse et choisis le favori. La récolte prend 5 à 10 min (rythme lent), puis touche « Copier » et colle ici.</p>
@@ -1047,6 +1049,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     bonusData.n = nEx;
     var base = '1-0:62:50,3-1:50:30,2-2:145:20,2-0:37:20,2-1:68:20,2-1:104:20,4-1:56:70,1-0:95:50,1-0:38:70,1-1:140:20,1-0:88:30,4-1:17:50,1-0:75:50,2-1:150:20,2-0:57:30,1-0:88:30,3-0:69:70,2-0:77:50,3-2:85:50,3-0:65:70,3-2:45:70,3-2:121:50,3-2:63:70,2-0:81:50,1-0:75:50,6-0:68:100,3-0:37:50,3-1:32:50,1-0:32:50,1-0:59:50,4-1:42:50,2-2:117:20,3-0:85:70,4-2:90:50,1-1:121:20,1-0:129:30,4-2:112:70,4-1:88:100,3-2:179:50,1-0:115:30,3-0:39:50,2-1:42:50,5-1:10:70,2-0:83:50,3-1:85:70,3-2:119:70,3-2:77:70,3-2:95:70,2-0:100:50,2-0:117:50,3-0:35:50,4-1:39:50,1-0:75:30,1-0:65:30,3-1:73:50,2-1:67:20,1-0:71:50,1-1:140:20,1-1:113:20,5-0:30:50,4-0:22:50,3-2:93:70,2-1:62:20,3-2:103:70,3-2:73:70,2-0:67:50,3-1:32:50,5-1:24:70,5-1:35:70,2-0:59:20,1-0:74:50,2-2:113:50,0-0:114:50,2-2:138:20,2-0:75:30,0-0:113:30,3-1:127:70,2-2:113:50,2-2:122:20,2-1:132:20,1-1:131:20,2-0:86:50,3-0:83:70,3-2:49:70,2-1:104:20,2-1:73:20,2-1:104:20,1-0:153:30,3-1:53:50,3-2:136:70,1-1:121:20,2-1:159:20,1-0:88:50,1-0:90:20,1-0:38:70,0-0:111:30,2-2:126:30,2-0:42:20,2-2:111:30,0-0:115:70,1-0:100:50,1-1:122:20,2-0:77:50,2-1:94:20,2-1:106:20,2-1:67:50,2-1:86:20,2-1:124:20,2-1:86:20,3-2:67:70,2-1:85:20,1-0:49:50,1-0:107:20,2-2:122:20,2-1:86:20,3-1:21:50,4-1:47:70,2-0:71:50,3-1:102:50,3-0:85:70,1-1:126:20,1-0:112:30,2-1:62:30,3-1:45:20,3-1:69:50,0-0:111:50,1-1:115:20,2-1:112:20,2-1:79:20,1-1:119:20,2-0:48:50,3-0:64:70,0-0:127:30,5-1:30:70,1-0:85:50,2-0:100:50,2-0:44:20,2-0:71:30,3-1:88:50,2-0:85:50,2-0:79:30,1-0:73:50,2-0:104:50,2-0:90:30,1-1:122:20,1-0:22:70,2-1:113:20,3-1:73:50,1-1:122:20,1-0:101:50,1-1:117:20,3-2:163:50,1-1:136:20,3-2:47:70,4-0:44:70,1-0:97:30,3-1:83:70,2-0:62:50,1-0:107:30,3-1:85:50,2-1:131:20,3-1:104:50,4-1:57:70,2-0:26:30,3-2:97:70,1-0:159:30,1-1:129:20,1-0:73:50,2-1:39:50,0-0:131:70,4-3:64:100,2-0:109:50,2-1:75:20,0-0:111:50,0-0:115:50,2-1:71:30,1-1:113:20,1-0:137:30,1-0:101:20,3-1:72:50,3-0:73:50,2-0:81:50,1-0:112:20,0-0:111:50,1-0:66:30,2-1:109:20,1-0:93:30,0-0:117:50,3-1:58:50,1-1:109:20,1-1:111:20,1-0:97:30,1-1:112:20,5-2:134:100,1-0:104:20,3-1:62:50,4-0:47:70,1-0:109:20,1-1:104:20,0-0:109:50,0-0:122:50,2-0:95:50,2-2:122:30,1-1:108:20,1-1:117:20,2-1:91:20,2-1:93:20,4-1:83:100,1-0:73:20,1-1:113:20,2-2:119:30,3-1:70:50,0-0:109:30,2-1:131:20,2-1:83:20,1-0:71:50,2-1:79:20,1-0:88:30,1-0:136:30,1-0:117:20,2-1:111:20,2-1:79:20,1-1:111:20,3-1:106:50,1-1:112:20,2-2:109:20,2-0:88:50,1-1:124:20,3-2:71:70,1-0:101:20,2-0:59:20,1-0:83:20,0-0:111:50,2-0:39:30,1-1:107:20,2-1:93:20,2-0:95:50,2-1:113:20,3-2:67:70,1-0:75:50,3-0:90:50,1-1:111:20,2-0:90:50,2-1:104:20,1-1:119:20,2-1:85:20,1-0:66:50,2-1:68:30,1-0:62:50,3-0:81:70,3-1:86:50,1-0:93:20,3-1:112:50,1-1:129:20,2-0:56:20,1-0:79:20,1-0:104:20,1-0:97:30,2-0:85:50,2-0:39:30,1-0:71:50,3-1:112:50,1-0:117:20,2-1:71:30,1-0:65:50,1-0:45:30,1-0:79:50,3-0:77:70,0-0:111:50,3-2:104:70,2-1:81:20,1-1:111:20,1-0:79:30,0-0:117:50';
     var ex = Object.keys(S.bonusExtra || {}).map(function(k){ return S.bonusExtra[k]; });
+    ex = ex.filter(function(e){ return /^\d+-\d+:\d+:\d+$/.test(e); });   // « none » = personne n'a eu le score exact
     return (bonusData.c = base.split(',').concat(ex).map(function(e){ var f = e.split(':'); return {k:f[0], pts:+f[1], b:+f[2]}; }));
   }
   function bonusEst(sc, pts){
@@ -2231,9 +2234,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ grpOpen('bxText'); $('bxText').value = t; $('bxText').select(); status('Copie impossible : sélectionne le texte dans la case « bonus » et copie-le.', 'warn'); });
     else { grpOpen('bxText'); $('bxText').value = t; $('bxText').select(); }
   });
+  // Matchs terminés (10 derniers jours) dont le bonus de score exact n'est pas dans la base : à chercher soi-même sur MPP
+  function bxMissing(){
+    var known = {}, out = [], now = Date.now();
+    bonusData().forEach(function(x){ known[x.k + ':' + x.pts] = 1; });
+    MODES.forEach(function(md){ (S.data[md.id] || []).forEach(function(m){
+      var r = m.score; if (!r || r.h === null || r.h === undefined || r.h === '') return;
+      var ko = kickoff(m); if (!isFinite(ko) || now - ko > 10 * 864e5 || now < ko + 105 * 6e4) return;
+      if (m.qr && m.qr.ex) return;                                    // ton propre score exact : bonus déjà connu
+      var o = +r.h > +r.a ? 0 : +r.h === +r.a ? 1 : 2, c = +(m.pts || [])[o]; if (!c) return;
+      var k = Math.max(+r.h, +r.a) + '-' + Math.min(+r.h, +r.a);
+      if (known[k + ':' + c] || (S.bonusExtra || {})['m:' + mkey(m)]) return;
+      out.push({md:md, m:m, sc:r.h + '-' + r.a, c:c, k:k});
+    }); });
+    return out;
+  }
+  function renderMiss(){
+    var L = bxMissing(), box = $('bxMiss'); if (!box) return;
+    var h3 = box.closest('section.grp').previousElementSibling; if (h3 && h3.tagName === 'H3') h3.textContent = 'Bonus de score exact (MPP)' + (L.length ? ' · ' + L.length + ' à compléter' : '');
+    if (!L.length){ box.innerHTML = ''; return; }
+    box.innerHTML = '<p class="note" style="margin-top:10px"><b>' + L.length + ' match' + (L.length > 1 ? 's' : '') + ' sans bonus connu.</b> Sur la fiche MPP, trouve un joueur qui a le score exact (dans Général ou une de tes ligues) et tape <b>ses points</b> (ex. 378, même avec un x2) ou directement le bonus. Si personne ne l\'a eu, touche « Personne ».</p>' +
+      L.map(function(x, i){ return '<div class="bxm"><span>' + x.md.short + ' · ' + esc(x.m.home) + ' <b>' + x.sc + '</b> ' + esc(x.m.away) + '</span><input type="number" inputmode="numeric" data-i="' + i + '" placeholder="pts"><button class="btn2" type="button" data-i="' + i + '">OK</button><button class="btn2" type="button" data-none="' + i + '" title="Personne n\'a eu le score exact">Personne</button></div>'; }).join('');
+    box.onclick = function(e){
+      var nb = e.target.closest('button[data-none]');
+      if (nb){ var y = L[+nb.dataset.none]; S.bonusExtra = S.bonusExtra || {}; S.bonusExtra['m:' + mkey(y.m)] = 'none'; save(); bxState(); status(y.m.home + ' ' + y.sc + ' ' + y.m.away + ' : retiré de la liste (personne n\'a eu le score exact).', 'ok'); return; }
+      var bt = e.target.closest('button[data-i]'); if (!bt) return;
+      var x = L[+bt.dataset.i], v = +box.querySelector('input[data-i="' + bt.dataset.i + '"]').value;
+      var okB = function(b){ return b >= 10 && b <= 150 && b % 10 === 0; }, b = okB(v - x.c) ? v - x.c : okB(v / 2 - x.c) ? v / 2 - x.c : okB(v) ? v : null;
+      if (b === null){ status('Je ne trouve pas de bonus valable avec ' + (v || '?') + ' : tape les points du joueur qui a le score exact (ex. ' + (x.c + 50) + '), ou le bonus (10 à 150).', 'warn'); return; }
+      S.bonusExtra = S.bonusExtra || {}; S.bonusExtra['m:' + mkey(x.m)] = x.k + ':' + x.c + ':' + b;
+      bonusData.c = null; bonusHist.c = null; save(); renderAll(); bxState();
+      status(x.m.home + ' ' + x.sc + ' ' + x.m.away + ' : bonus ' + b + ' enregistré.', 'ok');
+    };
+  }
   function bxState(){
-    var n = Object.keys(S.bonusExtra || {}).length;
+    var n = Object.keys(S.bonusExtra || {}).filter(function(k){ return S.bonusExtra[k] !== 'none'; }).length;
     $('bxState').textContent = (bonusData().length) + ' bonus dans la base (274 relevés le 9/12' + (n ? ' + ' + n + ' importés' : '') + '). Ils servent à choisir le score conseillé.';
+    renderMiss();
   }
   $('bxCopy').addEventListener('click', function(){
     var t = bmUrl(BX_CODE);
