@@ -687,7 +687,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>10/12 · 14h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>12/12 · 21h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2299,7 +2299,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   // kind : 'ok' (vert, s'efface tout seul) · 'warn' (orange, reste affiché) · rien (message neutre, en cours)
   var statusTimer = null;
+  var statusSink = null;   // pendant « Tout mettre à jour » : on garde les messages pour un résumé unique
   function status(t, kind){
+    if (statusSink){ if (t) statusSink.push({t:t, kind:kind}); return; }
     clearTimeout(statusTimer);
     $('impStatus').textContent = t; $('impBox').hidden = !t;
     $('impBox').classList.toggle('ok', kind === 'ok');
@@ -2406,7 +2408,35 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       btn.disabled = false; btn.textContent = '🔄 Cotes';
     }
   }
-  $('fetchOdds').addEventListener('click', function(){ forToday(doOdds); });
+  // 🔄 Cotes : les cotes 1N2 de chaque compétition qui joue dans les prochaines heures, puis leurs scores exacts (requête groupée)
+  $('fetchOdds').addEventListener('click', async function(){
+    var ids = soonModes(rules().csHours);
+    if (!ids.length){ if (TODAY){ status('Aucun match dans les prochaines ' + rules().csHours + ' h : rien à mettre à jour, aucune requête utilisée.'); return; } return doOdds(); }   // rien de proche : l'onglet ouvert, comme avant
+    var keep = S.mode, sink = [], btn = $('fetchOdds');
+    btn.disabled = true;
+    status('');   // efface le message précédent (et ses questions déjà répondues)
+    statusSink = sink;
+    try {
+      for (var i = 0; i < ids.length; i++){ S.mode = ids[i]; try { await doOdds(); } catch (e) { sink.push({t:e.message || 'Erreur', kind:'warn'}); } }
+      S.mode = keep;
+      if (opKey()) await csFromOddsPapi(ids);
+    } finally {
+      statusSink = null; S.mode = keep; btn.disabled = false; renderAll(); save();
+    }
+    // Résumé : une ligne par compétition, puis les scores exacts
+    var out = [], cred = '', warn = sink.some(function(x){ return x.kind === 'warn'; });
+    sink.forEach(function(x){
+      if (/^—/.test(x.t) || /^The Odds API indisponible/.test(x.t)) return;
+      x.t.split('\n').forEach(function(l, k){
+        if (/^Crédits restants/.test(l)){ cred = l; return; }
+        out.push(k === 0 && !/^🎯/.test(l) ? '🔄 ' + l : l);
+      });
+    });
+    if (cred) out.push(cred);
+    var qs = [].slice.call($('impStatus').querySelectorAll('.assocq'));   // questions « même match ? » posées pendant la mise à jour
+    status(out.join('\n'), warn || qs.length ? 'warn' : 'ok');
+    qs.forEach(function(q){ $('impStatus').appendChild(q); });
+  });
 
   $('saveKey').addEventListener('click', function(){
     var k = $('apiKey').value.trim();
@@ -3103,7 +3133,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       btn.disabled = false; btn.textContent = '🎯 Scores';
     }
   }
-  $('fetchCS').addEventListener('click', function(){ forToday(doCS); });
+  // 🎯 Scores seul : toutes les compétitions qui jouent dans les prochaines heures, en une requête groupée
+  $('fetchCS').addEventListener('click', function(){
+    var ids = soonModes(rules().csHours);
+    if (opKey()) return csFromOddsPapi(ids.length ? ids : [S.mode]);
+    forToday(doCS);
+  });
 
 
   /* ---------- OddsPapi : test des cotes score exact ---------- */
@@ -3233,82 +3268,100 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     opSaveCache(c);
     return {list:c.fx[tid].list, find:findIn, cost:1};
   }
-  async function csFromOddsPapi(){
-    var mode = MODES.filter(function(x){ return x.id === S.mode; })[0];
+  // Compétitions qui ont un match à venir dans les prochaines h heures
+  function soonModes(h){
     var now = Date.now();
-    var todo = cur().filter(function(m){
-      if (matchState(m) !== 'pre') return false;
-      var ko = kickoff(m);
-      return !isFinite(ko) || ko - now <= rules().csHours * 36e5;                          // délai réglable
+    return MODES.filter(function(md){ return (S.data[md.id] || []).some(function(m){ var ko = kickoff(m); return matchState(m) === 'pre' && (!isFinite(ko) || ko - now <= h * 36e5); }); }).map(function(md){ return md.id; });
+  }
+  // 🎯 Scores via OddsPapi : toutes les compétitions demandées en une seule requête par bookmaker (jusqu'à 3 par appel)
+  async function csFromOddsPapi(ids){
+    var keep = S.mode, now = Date.now(), H = rules().csHours;
+    ids = ids || [S.mode];
+    var MD = function(id){ return MODES.filter(function(x){ return x.id === id; })[0]; };
+    var todoBy = {}, nTodo = 0;
+    ids.forEach(function(id){
+      todoBy[id] = (S.data[id] || []).filter(function(m){ if (matchState(m) !== 'pre') return false; var ko = kickoff(m); return !isFinite(ko) || ko - now <= H * 36e5; });
+      nTodo += todoBy[id].length;
     });
-    if (!cur().some(function(m){ return matchState(m) === 'pre'; })){ status(mode.name + ' : tous les matchs ont commencé, il n\'y a plus de score exact à chercher. Aucune requête utilisée.'); return; }
-    if (!todo.length){ status('Rien à mettre à jour, aucune requête utilisée : les scores exacts ne sont cherchés que pour les matchs des prochaines ' + rules().csHours + ' h (⚙️ Réglages).'); return; }
+    if (ids.length === 1 && !(S.data[ids[0]] || []).some(function(m){ return matchState(m) === 'pre'; })){ status(MD(ids[0]).name + ' : tous les matchs ont commencé, il n\'y a plus de score exact à chercher. Aucune requête utilisée.'); return; }
+    if (!nTodo){ status('Rien à mettre à jour, aucune requête utilisée : les scores exacts ne sont cherchés que pour les matchs des prochaines ' + H + ' h (⚙️ Réglages).'); return; }
+    ids = ids.filter(function(id){ return todoBy[id].length; });
     var btn = $('fetchCS'); btn.disabled = true; btn.textContent = '…';
+    var msg = [], warn = false;
     try {
-      var c = await opEnsure(), tid = c.tour[S.mode];
-      if (!tid) throw new Error('Compétition introuvable chez OddsPapi pour cet onglet.');
-      var F = await opFixtures(c, tid, todo), byFix = {};
-      todo.forEach(function(m){ var f = F.find(F.list, m); if (f) byFix[f.fixtureId] = m; });
-      // Une seule équipe reconnue : on associe si c'est le seul match d'OddsPapi à la même heure (± 3 h)
-      todo.forEach(function(m){
-        if (Object.keys(byFix).some(function(k){ return byFix[k] === m; })) return;
-        var ko = kickoff(m);
-        var cands = F.list.filter(function(f){
-          var t = Date.parse(f.startTime);
-          return !byFix[f.fixtureId] && (sameTeam(m.home, f.participant1Name) || sameTeam(m.away, f.participant2Name)) &&
-            (!isFinite(ko) || !isFinite(t) || Math.abs(t - ko) <= 3 * 36e5);
-        });
-        if (cands.length === 1) byFix[cands[0].fixtureId] = m;
-      });
-      var done = {}, used = {}, notFound = todo.filter(function(m){ return Object.keys(byFix).every(function(k){ return byFix[k] !== m; }); });
-      for (var i = 0; i < OP_BOOKS.length; i++){
-        if (Object.keys(byFix).every(function(k){ return done[k]; })) break;
-        var data = await opGet('/odds-by-tournaments?bookmaker=' + OP_BOOKS[i][0] + '&tournamentIds=' + tid + '&oddsFormat=decimal');
-        (data || []).forEach(function(f){
-          var m = byFix[f.fixtureId];
-          if (!m || done[f.fixtureId]) return;
-          var bo = f.bookmakerOdds && f.bookmakerOdds[OP_BOOKS[i][0]];
-          var o = {};
-          Object.keys((bo && bo.markets) || {}).forEach(function(mid){
-            if (!c.cs['m' + mid]) return;
-            var oc = bo.markets[mid].outcomes || {};
-            Object.keys(oc).forEach(function(oid){
-              var name = String(c.cs[oid] || ''), pl = oc[oid].players && oc[oid].players['0'];
-              var g = name.match(/^\s*(\d+)\s*[:\-]\s*(\d+)\s*$/);
-              if (g && pl && pl.active !== false && pl.price > 1) o[(+g[1]) + '-' + (+g[2])] = pl.price;
-            });
+      var c = await opEnsure(), byFix = {}, tids = [], lists = [], notFound = [];
+      for (var q = 0; q < ids.length; q++){
+        var id = ids[q], tid = c.tour[id], todo = todoBy[id];
+        if (!tid){ msg.push(MD(id).name + ' : compétition introuvable chez OddsPapi.'); warn = true; continue; }
+        tids.push(tid);
+        var F = await opFixtures(c, tid, todo); lists.push(F.list);
+        todo.forEach(function(m){ var f = F.find(F.list, m); if (f) byFix[f.fixtureId] = {m:m, id:id}; });
+        // Une seule équipe reconnue : on associe si c'est le seul match d'OddsPapi à la même heure (± 3 h)
+        todo.forEach(function(m){
+          if (Object.keys(byFix).some(function(k){ return byFix[k].m === m; })) return;
+          var ko = kickoff(m);
+          var cands = F.list.filter(function(f){
+            var t = Date.parse(f.startTime);
+            return !byFix[f.fixtureId] && (sameTeam(m.home, f.participant1Name) || sameTeam(m.away, f.participant2Name)) &&
+              (!isFinite(ko) || !isFinite(t) || Math.abs(t - ko) <= 3 * 36e5);
           });
-          if (Object.keys(o).length >= 6){
-            var b4 = advScore(m);
-            m.cs = {bk:OP_BOOKS[i][1], at:new Date().toISOString(), o:o};
-            noteSc(m, b4, 'cs');
-            done[f.fixtureId] = true; used[OP_BOOKS[i][1]] = (used[OP_BOOKS[i][1]] || 0) + 1;
-          }
+          if (cands.length === 1) byFix[cands[0].fixtureId] = {m:m, id:id};
         });
+        todo.forEach(function(m){ if (Object.keys(byFix).every(function(k){ return byFix[k].m !== m; })) notFound.push(m); });
       }
+      var done = {}, used = {}, perMode = {};
+      for (var i = 0; i < OP_BOOKS.length && tids.length; i++){
+        if (Object.keys(byFix).every(function(k){ return done[k]; })) break;
+        for (var j = 0; j < tids.length; j += 3){
+          var data = await opGet('/odds-by-tournaments?bookmaker=' + OP_BOOKS[i][0] + '&tournamentIds=' + tids.slice(j, j + 3).join(',') + '&oddsFormat=decimal');
+          (data || []).forEach(function(f){
+            var x = byFix[f.fixtureId];
+            if (!x || done[f.fixtureId]) return;
+            var bo = f.bookmakerOdds && f.bookmakerOdds[OP_BOOKS[i][0]], o = {};
+            Object.keys((bo && bo.markets) || {}).forEach(function(mid){
+              if (!c.cs['m' + mid]) return;
+              var oc = bo.markets[mid].outcomes || {};
+              Object.keys(oc).forEach(function(oid){
+                var name = String(c.cs[oid] || ''), pl = oc[oid].players && oc[oid].players['0'];
+                var g = name.match(/^\s*(\d+)\s*[:\-]\s*(\d+)\s*$/);
+                if (g && pl && pl.active !== false && pl.price > 1) o[(+g[1]) + '-' + (+g[2])] = pl.price;
+              });
+            });
+            if (Object.keys(o).length >= 6){
+              S.mode = x.id;                                   // le conseil dépend de la compétition (points, règles)
+              var b4 = advScore(x.m);
+              x.m.cs = {bk:OP_BOOKS[i][1], at:new Date().toISOString(), o:o};
+              noteSc(x.m, b4, 'cs');
+              S.mode = keep;
+              done[f.fixtureId] = true; used[OP_BOOKS[i][1]] = (used[OP_BOOKS[i][1]] || 0) + 1; perMode[x.id] = (perMode[x.id] || 0) + 1;
+            }
+          });
+        }
+      }
+      S.mode = keep;
       renderAll(); save();
-      var n = Object.keys(done).length, miss = Object.keys(byFix).filter(function(k){ return !done[k]; }).map(function(k){ return byFix[k].home + ' – ' + byFix[k].away; });
-      var msg = [mode.name + ' : scores exacts mis à jour pour ' + n + ' match' + (n > 1 ? 's' : '') + ' sur ' + todo.length + ' à chercher' +
-        (n ? ' (' + Object.keys(used).map(function(b){ return b + ' ' + used[b]; }).join(', ') + ')' : '') + '.'];
-      if (miss.length) msg.push('Pas encore de score exact chez ces bookmakers : ' + miss.join(', ') + '.\n📷 Astuce : fais une capture du bloc « Correct Score » (ou « Score exact ») sur Pinnacle et importe-la avec 📷 Points (ou Partager → JKD+).');
+      var n = Object.keys(done).length, miss = Object.keys(byFix).filter(function(k){ return !done[k]; }).map(function(k){ return byFix[k].m.home + ' – ' + byFix[k].m.away; });
+      msg.unshift('🎯 Scores exacts : ' + ids.map(function(id){ return MD(id).short + ' ' + (perMode[id] || 0) + '/' + todoBy[id].length; }).join(' · ') +
+        (n ? ' (' + Object.keys(used).map(function(b){ return b + ' ' + used[b]; }).join(', ') + ')' : '') + '.');
+      if (miss.length){ warn = true; msg.push('Pas encore de score exact chez ces bookmakers : ' + miss.join(', ') + '.\n📷 Astuce : fais une capture du bloc « Correct Score » (ou « Score exact ») sur Pinnacle et importe-la (Partager → JKD+).'); }
       if (notFound.length){
+        warn = true;
         msg.push('Introuvables chez OddsPapi : ' + notFound.map(function(m){ return m.home + ' – ' + m.away; }).join(', ') + '.');
-        // Matchs d'OddsPapi non reconnus à la même période : souvent le même match écrit autrement (à ajouter dans ⚙️ Noms d'équipes)
         var usedF = {}; Object.keys(byFix).forEach(function(k){ usedF[k] = 1; });
-        var lim = Date.now() + rules().csHours * 36e5;
-        var odd = F.list.filter(function(f){ var t = Date.parse(f.startTime); return !usedF[f.fixtureId] && isFinite(t) && t > Date.now() - 3 * 36e5 && t <= lim; });
+        var lim = Date.now() + H * 36e5, odd = [];
+        lists.forEach(function(L){ L.forEach(function(f){ var t = Date.parse(f.startTime); if (!usedF[f.fixtureId] && isFinite(t) && t > Date.now() - 3 * 36e5 && t <= lim) odd.push(f); }); });
         if (odd.length) msg.push('Noms chez OddsPapi non reconnus : ' + odd.slice(0, 6).map(function(f){ return f.participant1Name + ' – ' + f.participant2Name; }).join(', ') + '.');
       }
       try { var acc = await opGet('/account'); var sub = acc && (acc.subscription || (acc.subscriptions && acc.subscriptions[0]) || acc);
         if (sub && sub.request_limit){ setOpCredits(sub.request_limit - sub.request_count); msg.push('Requêtes OddsPapi : ' + sub.request_count + ' / ' + sub.request_limit + ' ce mois-ci.'); } } catch (e) {}
-      status(msg.join('\n'), !miss.length && !notFound.length ? 'ok' : 'warn');
+      status(msg.join('\n'), warn ? 'warn' : 'ok');
     } catch (e) {
+      S.mode = keep;
       status(e.message || 'Import impossible.', 'warn');
     } finally {
       btn.disabled = false; btn.textContent = '🎯 Scores';
     }
   }
-
 
   /* ---------- démarrage ---------- */
   if (!load()) seed();
