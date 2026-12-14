@@ -42,9 +42,9 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
   const calls = []; await p.route('https://api.the-odds-api.com/**', r => { calls.push(r.request().url()); r.fulfill({status:200, contentType:'application/json', headers:{'x-requests-remaining':'400'}, body:'[]'}); });
   await p.evaluate(() => { localStorage.setItem('mpp-odds-key', 'TESTKEY'); });
   const md0 = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
-  await p.click('#fetchCS'); await p.waitForTimeout(2500);
+  await p.click('#fetchOdds'); await p.waitForTimeout(3000);
   const msgCS = await p.$eval('#impStatus', e => e.textContent);
-  ok(!/Rien à mettre à jour/.test(msgCS) && await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) === md0 && calls.length >= 2, '🎯 Scores depuis Auj. (mode ' + await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) + ') : ' + calls.length + ' requête(s), onglet d\'origine gardé — « ' + msgCS.slice(0, 70) + ' »');
+  ok(!/Rien à mettre à jour/.test(msgCS) && await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) === md0 && calls.length >= 2, '🔄+🎯 depuis Auj. (mode ' + await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) + ') : ' + calls.length + ' requête(s), onglet d\'origine gardé — « ' + msgCS.slice(0, 70) + ' »');
   await p.click('#todayList li[data-tm] >> text=Testville'); await p.waitForTimeout(1200);
   const mode = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
   ok(mode === 'l1' && await p.isVisible('#recapList'), 'toucher un match ouvre son onglet (L1)');

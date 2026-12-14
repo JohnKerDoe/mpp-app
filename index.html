@@ -636,8 +636,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   <div class="improw">
     <button class="btn" id="qShot" type="button" style="display:none">📷 Points</button><!-- masqué : remplacé par 📋 MPP, à réafficher si le favori ne marche plus -->
     <button class="btn" id="qPaste" type="button">📋 MPP</button>
-    <button class="btn ghost" id="fetchCS" type="button">🎯 Scores</button>
-    <button class="btn ghost" id="fetchOdds" type="button">🔄 Cotes</button>
+    <button class="btn ghost" id="fetchCS" type="button" hidden>🎯 Scores</button>
+    <button class="btn ghost" id="fetchOdds" type="button">🔄 Cotes + 🎯 Scores</button>
   </div>
   <input type="file" id="qFile" accept="image/*" multiple hidden>
 </div>
@@ -687,7 +687,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>12/12 · 21h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>14/12 · 12h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2405,13 +2405,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     } catch (e) {
       status(e.message || 'Import impossible.', 'warn');
     } finally {
-      btn.disabled = false; btn.textContent = '🔄 Cotes';
+      btn.disabled = false; btn.textContent = '🔄 Cotes + 🎯 Scores';
     }
   }
-  // 🔄 Cotes : les cotes 1N2 de chaque compétition qui joue dans les prochaines heures, puis leurs scores exacts (requête groupée)
+  // 🔄 Cotes + 🎯 Scores (un seul bouton) : les cotes 1N2 de l'onglet ouvert, sans limite de délai
+  // (depuis Auj. : de chaque compétition qui joue aujourd'hui), puis les scores exacts des matchs des 12 prochaines heures,
+  // toutes compétitions, en une requête OddsPapi groupée
   $('fetchOdds').addEventListener('click', async function(){
-    var ids = soonModes(rules().csHours);
-    if (!ids.length){ if (TODAY){ status('Aucun match dans les prochaines ' + rules().csHours + ' h : rien à mettre à jour, aucune requête utilisée.'); return; } return doOdds(); }   // rien de proche : l'onglet ouvert, comme avant
+    var end = new Date(); end.setHours(23, 59, 59, 999);
+    var ids = TODAY ? MODES.filter(function(md){ return (S.data[md.id] || []).some(function(m){ var ko = kickoff(m); return matchState(m) === 'pre' && isFinite(ko) && ko <= end.getTime(); }); }).map(function(md){ return md.id; }) : [S.mode];
+    if (!ids.length){ status('Aucun match à venir aujourd\'hui : rien à mettre à jour, aucune requête utilisée.'); return; }
+    var csIds = soonModes(rules().csHours);
     var keep = S.mode, sink = [], btn = $('fetchOdds');
     btn.disabled = true;
     status('');   // efface le message précédent (et ses questions déjà répondues)
@@ -2419,7 +2423,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     try {
       for (var i = 0; i < ids.length; i++){ S.mode = ids[i]; try { await doOdds(); } catch (e) { sink.push({t:e.message || 'Erreur', kind:'warn'}); } }
       S.mode = keep;
-      if (opKey()) await csFromOddsPapi(ids);
+      if (!csIds.length) sink.push({t:'🎯 Scores exacts : aucun match dans les ' + rules().csHours + ' prochaines heures, aucune requête utilisée.'});
+      else if (opKey()) await csFromOddsPapi(csIds);
+      else for (var j = 0; j < csIds.length; j++){ S.mode = csIds[j]; try { await doCS(); } catch (e) {} }
     } finally {
       statusSink = null; S.mode = keep; btn.disabled = false; renderAll(); save();
     }
