@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, msg) => { console.log((c ? 'OK  ' : 'ÉCHEC ') + m
   await ctx.route('https://**/*', r => r.fulfill({status:404, body:'{}'}));
   await p.addInitScript(s => { if (localStorage.getItem('mpp-esperance-v2')) return; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); }, st);
   await p.goto(APP); await p.waitForTimeout(2000);
-  ok(!(await p.isVisible('#qShot')) && await p.isVisible('#qPaste'), 'bouton 📷 Points masqué, 📋 MPP visible');
+  ok(await p.isVisible('#qShot') && await p.isVisible('#qPaste'), 'boutons 📷 Points et 📋 MPP visibles');
   // onglet avec le plus de jours
   const md = await p.evaluate(() => { const S = JSON.parse(localStorage.getItem('mpp-esperance-v2')); let best = 'l1', n = -1; ['l1','l2','ldc'].forEach(m => { const d = new Set((S.data[m] || []).map(x => x.day)).size; if (d > n){ n = d; best = m; } }); return best; });
   await p.click('#tabs button[data-mode="' + md + '"]'); await p.waitForTimeout(300);
