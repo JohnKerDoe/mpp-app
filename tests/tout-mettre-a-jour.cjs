@@ -35,7 +35,7 @@ const h2h = (h, a, t) => ({home_team:h, away_team:a, commence_time:t, bookmakers
   await p.addInitScript(([s, a, c, CS]) => { if (localStorage.getItem('mpp-esperance-v2')) return; s = JSON.parse(JSON.stringify(s));
     s.data.l1 = [a]; s.data.l2 = [c]; s.data.ldc = []; s.mode = 'l1';
     localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); localStorage.setItem('mpp-odds-key', 'TESTKEY'); localStorage.setItem('mpp-oddspapi-key', 'OPTEST');
-    localStorage.setItem('mpp-oddspapi-cache', JSON.stringify({tour:{l1:34, l2:182, ldc:7}, cs:CS, ou:{}}));
+    localStorage.setItem('mpp-oddspapi-cache', JSON.stringify({tour:{l1:34, l2:182, ldc:7, cdf:null}, cs:CS, ou:{}}));
   }, [st, mk('Lens', 'Nice', T1), mk('Pau', 'Laval', T2), CS]);
   await p.goto(APP); await p.waitForTimeout(1500); calls.length = 0;
   await p.click('#fetchOdds');

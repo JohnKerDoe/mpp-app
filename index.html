@@ -78,10 +78,13 @@ body{--acc:var(--ink)}
 body[data-mode="l1"]{--acc:#1450E6;--bg:#E4ECFF}
 body[data-mode="l2"]{--acc:#0B7A5F;--bg:#DDF4EC}
 body[data-mode="ldc"]{--acc:#3A1C8C;--bg:#ECE6F8}
+body[data-mode="cdf"]{--acc:#C8102E;--bg:#FBE6E9}
 html[data-theme="dark"] body[data-mode="l1"]{--bg:#0C1633}
 html[data-theme="dark"] body[data-mode="l2"]{--bg:#08201A}
 html[data-theme="dark"] body[data-mode="ldc"]{--bg:#160F2E}
 html[data-theme="dark"] body[data-mode="ldc"]{--acc:#4A27A8}
+html[data-theme="dark"] body[data-mode="cdf"]{--bg:#260A0F}
+html[data-theme="dark"] body[data-mode="cdf"]{--acc:#D4213D}
 body.vt[data-mode]{--acc:#B98A00;--bg:#FFF6DC}
 html[data-theme="dark"] body.vt[data-mode]{--acc:#C99700;--bg:#221B06}
 #todayChg{font-size:13px;color:var(--ink-2);margin:-4px 0 8px}
@@ -89,6 +92,7 @@ html,body{transition:background-color .2s}
 .lg-l1{--lgc:#1A5BFF;--lgt:#fff}
 .lg-l2{--lgc:#1DBF97;--lgt:#0B2A22}
 .lg-ldc{--lgc:#4B1FA8;--lgt:#fff}
+.lg-cdf{--lgc:#C8102E;--lgt:#fff}
 .tabs button{flex:1;display:flex;justify-content:center;align-items:center;padding:10px 4px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent;border-radius:0;font:inherit;font-size:15px;font-weight:700;color:var(--ink-2);cursor:pointer;line-height:1.2}
 .tabs .lg-off{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:9px;background:var(--lgc);color:var(--lgt);font-size:13px;font-weight:900;letter-spacing:-.02em}
 .lg-ldc{background:linear-gradient(135deg,#6A2BD9,#1B1464) !important}
@@ -362,7 +366,7 @@ body.cardfull{overflow:hidden}
 .viewsw button[aria-selected="true"]{background:var(--acc);color:#fff}
 body.vb .panel,body.vb .recap,body.vb #list,body.vb #review{display:none !important}
 #todaySec{display:none}body.vt:not(.vb) #todaySec{display:block}body.vt .panel,body.vt .recap:not(#todaySec),body.vt #list,body.vt #review{display:none !important}
-.tpill{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-right:6px;color:#fff}.tpill.l1{background:#1450E6}.tpill.l2{background:#0B7A5F}.tpill.ldc{background:#3A1C8C}
+.tpill{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;margin-right:6px;color:#fff}.tpill.l1{background:#1450E6}.tpill.l2{background:#0B7A5F}.tpill.ldc{background:#3A1C8C}.tpill.cdf{background:#C8102E}
 .bxm{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:13.5px}.bxm span{flex:1;min-width:0}.bxm input{width:70px;padding:6px;font-size:15px}.bxm button{padding:6px 10px}
 .sheet-in h3.fold{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 4px;margin:6px 0 0;border-bottom:1px solid var(--line)}.sheet-in h3.fold::after{content:'▸';font-size:14px}.sheet-in h3.fold.open::after{content:'▾'}.sheet-in section.grp.shut{display:none}
 #bilanView .row{margin-top:0}
@@ -651,6 +655,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       <button type="button" class="btn" data-share-mode="l1">Ligue 1</button>
       <button type="button" class="btn" data-share-mode="l2">Ligue 2</button>
       <button type="button" class="btn" data-share-mode="ldc">Champions</button>
+      <button type="button" class="btn" data-share-mode="cdf">CdF</button>
       <button type="button" class="btn ghost" data-share-mode="cancel">Annuler</button>
     </div>
   </div>
@@ -687,7 +692,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>14/12 · 12h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>15/12 · 17h30</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -831,7 +836,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   var MODES = [
     {id:'l1',  name:'Ligue 1',             tab:'Ligue 1', short:'L1',   badge:'L1',  sport:'soccer_france_ligue_one'},
     {id:'l2',  name:'Ligue 2',             tab:'Ligue 2', short:'L2',   badge:'L2',  sport:'soccer_france_ligue_two'},
-    {id:'ldc', name:'Ligue des champions', tab:'Champions', short:'LdC', badge:'LDC', sport:'soccer_uefa_champs_league'}
+    {id:'ldc', name:'Ligue des champions', tab:'Champions', short:'LdC', badge:'LDC', sport:'soccer_uefa_champs_league'},
+    {id:'cdf', name:'Coupe de France', tab:'Coupe de France', short:'CdF', badge:'CDF', sport:'soccer_france_coupe_de_france'}
   ];
   var SCORES = ['1-0', '1-1', '0-1'];
   var LV = {g:'forte', o:'moyenne', r:'faible'};
@@ -848,7 +854,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     {out:'tag',  label:'Repères'}
   ];
 
-  var S = { method:'pow', mode:'l1', data:{l1:[], l2:[], ldc:[]} };
+  var S = { method:'pow', mode:'l1', data:{l1:[], l2:[], ldc:[], cdf:[]} };
   var storageOK = false, recapText = '';
 
   /* ---------- calcul ---------- */
@@ -898,7 +904,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   var RULES_DEF = {csHours:12};
   // Bonus x2 par compétition : total de bonus de la ligue et dernière journée
-  var X2_DEF = {l1:{n:6, last:34}, l2:{n:6, last:34}, ldc:{n:1, last:8}};
+  var X2_DEF = {l1:{n:6, last:34}, l2:{n:6, last:34}, ldc:{n:1, last:8}, cdf:{n:1, last:6}};
   function rules(){ var r = S.rules || {}; return {csHours:r.csHours > 0 ? r.csHours : RULES_DEF.csHours}; }
   function x2Rule(mode){
     var r = (S.rules && S.rules.x2 && S.rules.x2[mode]) || {}, d = X2_DEF[mode] || {n:6, last:34};
@@ -1120,6 +1126,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     });
     S.data.l2 = [];
     S.data.ldc = [];
+    S.data.cdf = [];
   }
   function cur(){ return S.data[S.mode]; }
 
@@ -1161,6 +1168,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         var o = JSON.parse(raw);
         if (o && o.data && Array.isArray(o.data.l1) && Array.isArray(o.data.l2) && Array.isArray(o.data.ldc)){
           S = o;
+          MODES.forEach(function(md){ if (!Array.isArray(S.data[md.id])) S.data[md.id] = []; });   // nouvelle compétition (CdF) absente des anciennes sauvegardes
           if (!MODES.some(function(x){ return x.id === S.mode; })) S.mode = 'l1';
           bxKeep();
           return true;
@@ -1709,8 +1717,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   var TODAY = false;   // vue « Aujourd'hui » : les matchs du jour des 3 compétitions (non mémorisée)
   function renderTabs(){
-    $('tabs').innerHTML = '<button type="button" role="tab" data-mode="today" aria-selected="' + TODAY + '" aria-label="Matchs du jour, toutes compétitions"><span class="tl">Auj.</span></button>' +
-      MODES.map(function(x){
+    $('tabs').innerHTML = MODES.map(function(x){
       return '<button type="button" role="tab" data-mode="' + x.id + '" aria-selected="' + (!TODAY && x.id === S.mode) + '" aria-label="' + x.name + '">' +
         '<span class="tl">' + x.short + '</span></button>';
     }).join('');
@@ -1760,8 +1767,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var l = [].filter.call(document.querySelectorAll('#recapList li[data-k]'), function(x){ return x.getAttribute('data-k') === li.dataset.k; })[0]; if (l) openFromRecap(l);
   }
 
-  var BGS = {light:{l1:'#E4ECFF', l2:'#DDF4EC', ldc:'#ECE6F8'}, dark:{l1:'#0C1633', l2:'#08201A', ldc:'#160F2E'}};
-  var ACC = {l1:'#1450E6', l2:'#0B7A5F', ldc:'#3A1C8C'};
+  var BGS = {light:{l1:'#E4ECFF', l2:'#DDF4EC', ldc:'#ECE6F8', cdf:'#FBE6E9'}, dark:{l1:'#0C1633', l2:'#08201A', ldc:'#160F2E', cdf:'#260A0F'}};
+  var ACC = {l1:'#1450E6', l2:'#0B7A5F', ldc:'#3A1C8C', cdf:'#C8102E'};
   var KEY_THEME = 'mpp-theme';
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function themePref(){ try { return localStorage.getItem(KEY_THEME) || ''; } catch (e) { return ''; } }
@@ -2361,13 +2368,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var events, left = null, viaOP = '';
       try {
       if (!key) throw new Error('Pas de clé The Odds API.');
-      var url = 'https://api.the-odds-api.com/v4/sports/' + mode.sport + '/odds?apiKey=' + encodeURIComponent(key) +
+      var sportKey = lsGet('jkd-sport-' + mode.id) || mode.sport;
+      var url = 'https://api.the-odds-api.com/v4/sports/' + sportKey + '/odds?apiKey=' + encodeURIComponent(key) +
         '&bookmakers=pinnacle&markets=h2h,totals&oddsFormat=american&dateFormat=iso';
       var r;
       try { r = await fetch(url); }
       catch (e) { throw new Error('Connexion à The Odds API impossible.'); }
       left = r.headers.get('x-requests-remaining');
       setCredits(left);
+      if ((r.status === 404 || r.status === 422) && !lsGet('jkd-sport-' + mode.id)){
+        // Clé de compétition inconnue : on cherche la bonne dans la liste des sports (requête gratuite) et on réessaie une fois
+        try {
+          var sp = await (await fetch('https://api.the-odds-api.com/v4/sports?apiKey=' + encodeURIComponent(key))).json();
+          var hit = (sp || []).filter(function(x){ return new RegExp(mode.name, 'i').test(x.title || '') || new RegExp(mode.name, 'i').test(x.description || ''); })[0];
+          if (hit && hit.key !== sportKey){ lsSet('jkd-sport-' + mode.id, hit.key); r = await fetch(url.replace('/sports/' + sportKey + '/', '/sports/' + hit.key + '/')); left = r.headers.get('x-requests-remaining'); setCredits(left); }
+        } catch (e) {}
+      }
       if (!r.ok){
         var msg = '';
         try { var j = await r.json(); msg = j.message || ''; } catch (e) {}
@@ -2781,7 +2797,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     });
     if (VIEW !== 'pronos') closeBilans();
     if (TODAY){ TODAY = false; renderAll(); }
-    if (best && bestN >= found.length && best !== S.mode){ S.mode = best; renderAll(); save(); moved = ' (onglet changé automatiquement)'; }
+    // Coupe de France : ses équipes sont aussi en L1/L2, on ne change pas d'onglet automatiquement vers ou depuis la CdF
+    if (best && bestN >= found.length && best !== S.mode && best !== 'cdf' && S.mode !== 'cdf'){ S.mode = best; renderAll(); save(); moved = ' (onglet changé automatiquement)'; }
     pending = found;
     renderReview();
     $('rRaw').hidden = true;
@@ -2820,6 +2837,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var mode = S.mode, m2 = mergeStates(o, S);
       syncApplying = true; noWrite = true;
       S = m2; S.mode = mode; S.method = 'pow';
+      MODES.forEach(function(md){ if (!Array.isArray(S.data[md.id])) S.data[md.id] = []; });
       Object.keys(S.bilans || {}).forEach(function(k){ S.bilans[k].sort(function(x, y){ return (y.jn || 0) - (x.jn || 0); }); });
       bonusData.c = null; bonusHist.c = null;
       applyTeamPrefs(); renderAll(); bxState(); lastSig = dataSig(); resetModeSigs();
@@ -3213,10 +3231,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
   async function opEnsure(){
     var c = opCache();
-    if (!c.tour){
+    if (!c.tour || !('cdf' in c.tour)){
       var tours = await opGet('/tournaments?sportId=10');
       var find = function(re, cat){ var t = (tours || []).filter(function(x){ var n = (x.tournamentName || '') + ' ' + (x.tournamentSlug || ''); return re.test(n) && (!cat || cat.test((x.categorySlug || '') + ' ' + (x.categoryName || ''))) && !/women|femin|u19|u21|youth|qualif/i.test(n); }); return t[0] ? t[0].tournamentId : null; };
-      c.tour = {l1:find(/ligue[- ]?1\b/i, /france/i), l2:find(/ligue[- ]?2\b/i, /france/i), ldc:find(/champions[- ]league/i, null)};
+      c.tour = {l1:find(/ligue[- ]?1\b/i, /france/i), l2:find(/ligue[- ]?2\b/i, /france/i), ldc:find(/champions[- ]league/i, null), cdf:find(/coupe de france|french cup|coupe-de-france/i, /france/i)};
       opSaveCache(c);
     }
     if (!c.cs || !c.ou){
@@ -3419,7 +3437,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       active = false;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
       if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < 1.8 * Math.abs(dy)) return;
-      var ids = (VIEW === 'pronos' ? ['today'] : []).concat(MODES.map(function(x){ return x.id; }));   // Auj. n'existe que dans Pronos
+      var ids = MODES.map(function(x){ return x.id; });
       var i = ids.indexOf(TODAY ? 'today' : S.mode), j = i + (dx < 0 ? 1 : -1);
       if (j < 0 || j >= ids.length) return;
       var btn = $('tabs').querySelector('[data-mode="' + ids[j] + '"]');
@@ -3704,7 +3722,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   function bpct(a, b){ return b ? Math.round(a / b * 100) + ' %' : '–'; }
   /* Méthode suivie selon la journée : avant ces journées, l'ancienne méthode
      (espérance sans retirer la marge des cotes, score 1-0 / 1-1 / 0-1) ; ensuite le conseil JKD+ */
-  var METH_FROM = {l1:6, l2:8, ldc:2};
+  var METH_FROM = {l1:6, l2:8, ldc:2, cdf:0};
   function methOf(md, jn){ return jn && jn < (METH_FROM[md] || 0) ? 'old' : 'jkd'; }
   var METH_NAME = {old:'Ancienne méthode', jkd:'JKD+'};
   function methStats(md, arr){
@@ -4105,7 +4123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   var qrDraft = null, BONUS_CYCLE = [20, 30, 50, 70, 100];
   /* ---------- Scores réels (ESPN, gratuit, sans clé) ---------- */
   // (pas de « var » ici : ces fonctions servent dès le démarrage, avant que cette ligne ne soit lue)
-  function espnLg(md){ return {l1:'fra.1', l2:'fra.2', ldc:'uefa.champions'}[md]; }
+  function espnLg(md){ return {l1:'fra.1', l2:'fra.2', ldc:'uefa.champions', cdf:'fra.coupe_de_france'}[md]; }
   function espnAtOf(){ return window.__espnAt || (window.__espnAt = {}); }
   function ymd(t){ var d = new Date(t); return '' + d.getUTCFullYear() + ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2); }
   // Un appel par jour (ESPN refuse certaines plages de dates : erreur 400)
@@ -4176,7 +4194,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var el = $('espnState'); el.textContent = 'Test en cours…';
     try {
       var now = Date.now(), lines = [], okN = 0;
-      for (var md of ['l1', 'l2', 'ldc']){
+      for (var md of MODES.map(function(x){ return x.id; })){
         var nm = MODES.filter(function(x){ return x.id === md; })[0].name;
         try {
           var evs = (await espnGet(md, now - 4 * 864e5, now)).filter(function(e){ return e.done; }), z = evs[evs.length - 1];
@@ -4228,7 +4246,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   });
   /* ---------- Ligue : classement de tes concurrents, journée par journée ----------
      S.league[mode] = {me:'pseudo', meAt, j:{'10':{at, rows:{pseudo:{t:total, p:points de la journée}}}}} */
-  var LG_LEN = {l1:34, l2:34, ldc:17};
+  var LG_LEN = {l1:34, l2:34, ldc:17, cdf:6};
   function lgOf(md){ S.league = S.league || {}; return S.league[md] = S.league[md] || {me:'', j:{}}; }
   function lgSeries(md){
     var L = lgOf(md), js = Object.keys(L.j).map(Number).sort(function(a, b){ return a - b; }), prev = null, out = [];
@@ -4699,6 +4717,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     bonusData.c = null;
     syncApplying = true;
     S = st; S.mode = mode; S.method = 'pow';
+    MODES.forEach(function(md){ S.data = S.data || {}; if (!Array.isArray(S.data[md.id])) S.data[md.id] = []; });
     Object.keys(S.bilans || {}).forEach(function(k){ S.bilans[k].sort(function(x, y){ return (y.jn || 0) - (x.jn || 0); }); });
     applyTeamPrefs(); renderAll(); save(); lastSig = dataSig(); resetModeSigs();
     syncApplying = false;

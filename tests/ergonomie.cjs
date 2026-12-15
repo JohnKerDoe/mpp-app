@@ -1,4 +1,4 @@
-// Test : vue « Auj. » (3 compétitions), glisser pour changer de compétition, Réglages repliables.
+// Test : glisser pour changer de compétition (L1 → L2 → LdC → CdF), Réglages repliables. (L'onglet Auj. a été retiré.)
 // Usage : node tests/ergonomie.cjs <sauvegarde.json>
 const { chromium } = require(process.env.PW || '/home/claude/.npm-global/lib/node_modules/playwright');
 const fs = require('fs'), path = require('path');
@@ -21,52 +21,24 @@ const mk = (home, away, ts) => { const m = JSON.parse(JSON.stringify(base)); con
     s.data.l1 = (s.data.l1 || []).concat([a]); s.data.ldc = (s.data.ldc || []).concat([c]); s.mode = 'l2'; localStorage.setItem('mpp-esperance-v2', JSON.stringify(s)); },
     [st, mk('Testville', 'Essai FC', rel(80)), Object.assign(mk('Probaville', 'Real Test', rel(40)), {snap:{odds:[6, 4.5, 1.5], pts:[150, 60, 40], tot:base.tot, at:'2026-01-01T00:00:00Z'}, prev:null, odds:['1.5', '4.5', '6'], pts:['40', '60', '150']})]);
   await p.goto(APP); await p.waitForTimeout(2000);
-  // 1. Vue Auj.
-  await p.click('#tabs button[data-mode="today"]'); await p.waitForTimeout(300);
-  const t = await p.$eval('#todayTitle', e => e.textContent);
-  const rows = await p.$$eval('#todayList li[data-tm]', l => l.map(x => x.dataset.tm + ':' + x.textContent));
-  const iL = rows.findIndex(r => /Testville/.test(r)), iC = rows.findIndex(r => /Probaville/.test(r));
-  ok(t === "Aujourd'hui" && iL >= 0 && iC >= 0 && iC < iL && /^ldc/.test(rows[iC]) && /^l1/.test(rows[iL]), 'Auj. : ' + rows.length + ' matchs, LdC avant L1 (ordre des heures)');
-  ok(await p.isVisible('#todaySec') && !(await p.isVisible('#recapList')) && !(await p.isVisible('.panel')), 'seule la liste du jour est affichée');
-  await p.screenshot({path:'/tmp/erg-auj.png'});
-  const tChg = await p.$$eval('#todayList li[data-tm="ldc"]', l => l.map(x => x.dataset.k + (x.classList.contains('chg') ? '*' : '')));
-  const acc = await p.evaluate(() => getComputedStyle(document.body).getPropertyValue('--acc').trim());
-  ok(/^#b98a00$/i.test(acc), 'couleur propre à Auj. : or (' + acc + ')');
-  ok(/1 prono modifié/.test(await p.$eval('#todayChg', e => e.textContent)), 'ligne des changements : ' + await p.$eval('#todayChg', e => e.textContent));
-  await p.click('#tabs button[data-mode="ldc"]'); await p.waitForTimeout(300);
-  const rChg = await p.$$eval('#recapList li[data-k]', l => l.map(x => x.dataset.k + (x.classList.contains('chg') ? '*' : '')));
-  ok(tChg.every(k => rChg.indexOf(k) >= 0), 'mêmes repères de changement que dans l\'onglet LdC (' + tChg.filter(k => /\*$/.test(k)).length + ' modifiés)');
-  ok(tChg.some(k => /probaville.*\*$/.test(k)), 'Probaville marqué comme prono modifié');
-  await p.click('#tabs button[data-mode="today"]'); await p.waitForTimeout(300);
-  // 🎯 Scores depuis Auj. : agit sur les compétitions du jour (ici L1 et LdC), pas sur l'onglet caché
-  const calls = []; await p.route('https://api.the-odds-api.com/**', r => { calls.push(r.request().url()); r.fulfill({status:200, contentType:'application/json', headers:{'x-requests-remaining':'400'}, body:'[]'}); });
-  await p.evaluate(() => { localStorage.setItem('mpp-odds-key', 'TESTKEY'); });
-  const md0 = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
-  await p.click('#fetchOdds'); await p.waitForTimeout(3000);
-  const msgCS = await p.$eval('#impStatus', e => e.textContent);
-  ok(!/Rien à mettre à jour/.test(msgCS) && await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) === md0 && calls.length >= 2, '🔄+🎯 depuis Auj. (mode ' + await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode) + ') : ' + calls.length + ' requête(s), onglet d\'origine gardé — « ' + msgCS.slice(0, 70) + ' »');
-  await p.click('#todayList li[data-tm] >> text=Testville'); await p.waitForTimeout(1200);
-  const mode = await p.evaluate(() => JSON.parse(localStorage.getItem('mpp-esperance-v2')).mode);
-  ok(mode === 'l1' && await p.isVisible('#recapList'), 'toucher un match ouvre son onglet (L1)');
   // 2. Glisser
   const swipe = async (x1, x2) => { await p.evaluate(([a, z]) => {
     const el = document.querySelector('#recapList') || document.body, mkT = x => new Touch({identifier:1, target:el, clientX:x, clientY:400});
     el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[mkT(a)], changedTouches:[mkT(a)]}));
     el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[mkT(z)]})); }, [x1, x2]); await p.waitForTimeout(300); };
   // Nouvelle ouverture de l'appli (nouvel onglet : évite le retour arrière d'historique de la fiche ouverte)
-  await p.waitForTimeout(800); await p.close();
-  p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(APP); await p.waitForTimeout(1500);
   const sel = () => p.$eval('#tabs [aria-selected="true"]', e => e.dataset.mode);
-  ok(await sel() === 'l1', 'au rechargement : onglet L1');
+  await p.click('#tabs button[data-mode="l1"]'); await p.waitForTimeout(300); ok(await sel() === 'l1', 'onglet L1');
   await swipe(320, 80); const s1 = await sel(); ok(s1 === 'l2', 'glisser vers la gauche : L2 (' + s1 + ')');
   await swipe(320, 80); ok(await sel() === 'ldc', 'encore : LdC');
-  await swipe(320, 80); ok(await sel() === 'ldc', 'après LdC : on reste');
-  await swipe(80, 320); await swipe(80, 320); await swipe(80, 320); ok(await sel() === 'today', 'vers la droite jusqu\'à Auj.');
+  await swipe(320, 80); ok(await sel() === 'cdf', 'puis CdF');
+  await swipe(320, 80); ok(await sel() === 'cdf', 'après CdF : on reste');
+  await swipe(80, 320); await swipe(80, 320); await swipe(80, 320); await swipe(80, 320); ok(await sel() === 'l1', 'vers la droite jusqu\'à L1, pas d\'Auj.');
   await p.evaluate(() => { const el = document.body, T = (x, y) => new Touch({identifier:1, target:el, clientX:x, clientY:y});
     el.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[T(100, 200)], changedTouches:[T(100, 200)]}));
     el.dispatchEvent(new TouchEvent('touchend', {bubbles:true, touches:[], changedTouches:[T(180, 500)]})); }); await p.waitForTimeout(200);
-  ok(await sel() === 'today', 'un défilement vertical ne change pas d\'onglet');
+  ok(await sel() === 'l1', 'un défilement vertical ne change pas d\'onglet');
   // 3. Réglages
   await p.click('#setBtn'); await p.waitForTimeout(300);
   const nF = await p.$$eval('#settings h3.fold', l => l.length), nShut = await p.$$eval('#settings section.grp.shut', l => l.length);
