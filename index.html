@@ -692,7 +692,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>15/12 · 18h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>31/12 · 13h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2557,21 +2557,45 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var dayOf = function(d){ return out.days[d] = out.days[d] || {exp:null, times:0}; };
     var pctIn = function(str){ return (str.match(/\d{1,3}\s?[%°]/g) || []).map(function(x){ return x.replace(/\D/g, ''); }); };
     var clean = function(arr){
-      return arr.filter(function(t){ return !/^\d+[eè]?$/i.test(t); }).join(' ')
+      var t = arr.filter(function(t){ return !/^\d+[eè]?$/i.test(t); }).join(' ')
         .replace(/[^A-Za-zÀ-ÿ' .-]/g, ' ').replace(/\s+/g, ' ').trim()
         .replace(/^[-. ']+|[-. ']+$/g, '');
+      // Nouvel affichage MPP (déc. 2026) : noms en MAJUSCULES → « Saint-Étienne », en gardant les sigles courts (FC, AS, EA…)
+      if (t && t === t.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(t)) t = t.split(' ').map(function(w){
+        return /^(FC|AS|EA|AF|SC|US|AC|OGC|RC|SM|MFC|FCO|AJ|OL|OM|SCO|PSG|LOSC|FCSM|ESTAC|USBCO|ASSE|FCN|SRFC|RCSA|FCL|HAC|SB29|SCB|ACA|CF63)$/.test(w) ? w
+          : w.toLowerCase().replace(/(^|[-'])([a-zà-ÿ])/g, function(m, a, b){ return a + b.toUpperCase(); });
+      }).join(' ');
+      return t;
     };
+    var mIdx = function(n){ return MONTHS[String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]; };
+    var lastDate = null;   // date du dernier titre de jour lu, pour compléter un titre sans numéro (« LUNDI JANVIER 0/3 »)
     for (var i = 0; i < lines.length; i++){
       var line = lines[i];
       var dm = line.match(DAYS);
+      if (!dm && lastDate){
+        // Numéro du jour non lu : on le déduit du jour précédent (samedi 2 → lundi 4)
+        var dn = line.match(/(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+([a-zéèûô]{3,})\b/i);
+        if (dn && mIdx(dn[2]) !== undefined){
+          var wd = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'].indexOf(dn[1].toLowerCase()), dd = new Date(lastDate);
+          for (var q = 1; q <= 7 && dd.getDay() !== wd; q++) dd.setDate(dd.getDate() + 1);
+          if (dd.getDay() === wd) dm = [dn[0], dn[1], String(dd.getDate()), dn[2]], dm.index = dn.index;
+        }
+      }
       if (dm){
         curDay = dm[1].charAt(0).toUpperCase() + dm[1].slice(1).toLowerCase() + ' ' + dm[2] + ' ' + dm[3].toLowerCase();
+        var mo = mIdx(dm[3]), nw = new Date();
+        if (mo !== undefined) lastDate = new Date(nw.getFullYear() + (mo < nw.getMonth() - 5 ? 1 : mo > nw.getMonth() + 6 ? -1 : 0), mo, +dm[2], 12);
         var cm = line.slice(dm.index + dm[0].length).match(/(\d{1,2})\s*[\/|l]\s*(\d{1,2})\s*$/);
         if (cm) dayOf(curDay).exp = +cm[2];
         continue;
       }
       // « 81.117 112 » : un point ou une virgule lu entre deux cases de points → simple séparation
       var tok = line.replace(/(\d)\s?[.,;:'’·`]\s?(?=\d)/g, '$1 ').trim().split(/\s+/).filter(Boolean).map(function(t){
+        // « ‘109 » : guillemet lu devant une case de points ; « 4107 » : bord de case lu comme un chiffre en trop
+        t = t.replace(/^[‘’'"`«»“”]+|[‘’'"`«»“”]+$/g, '');
+        if (/^\d{4}$/.test(t) && +t.slice(1) >= 30 && +t.slice(1) <= 300) t = t.slice(1);
+        return t;
+      }).filter(Boolean).map(function(t){
         // « 8l », « 1O7 », « B1 » : lettres lues à la place de chiffres dans une case de points
         return /\d/.test(t) && /^[\dOoIlL|SB]{2,6}$/.test(t) && (t.match(/\d/g) || []).length >= t.length - 1
           ? t.replace(/[Oo]/g, '0').replace(/[IlL|]/g, '1').replace(/S/g, '5').replace(/B/g, '8') : t;
