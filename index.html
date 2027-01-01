@@ -692,7 +692,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>31/12 · 13h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>1/1 · 12h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2153,11 +2153,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var last = m.hist[m.hist.length - 1];
       if (!last || last.o.some(function(v, k){ return Math.abs(v - o3[k]) > 1e-9; })) m.hist.push({at:new Date().toISOString(), o:o3});
       if (m.hist.length > 40) m.hist = m.hist.slice(-40);
+      var hadPin = (m.odds || []).every(function(o){ return +o > 1; });   // la date venait déjà de Pinnacle (et pas seulement d'une capture)
       m.odds = odds.map(function(o){ return o.toFixed(3); });
       m.tot = pinTot(ev) || m.tot || null;
-      // Date repoussée de plus d'un jour et demi par Pinnacle : le match a été reporté, il garde sa journée
+      // Date repoussée de plus d'un jour et demi par Pinnacle : le match a été reporté, il garde sa journée.
+      // Seulement si la date d'avant venait de Pinnacle : une capture mal lue (jour manquant) ne doit pas faire croire à un report.
       var before = kickoff(m), gap = d.getTime() - before;
-      if (isFinite(before) && gap > 36 * 36e5 && gap < 120 * 864e5 && !m.rep){
+      var near = function(){ return all.some(function(x){ var k = kickoff(x); return x !== m && !x.rep && x.jn === m.jn && isFinite(k) && Math.abs(k - d.getTime()) <= 3 * 864e5; }); };
+      if (m.rep && m.jn && near()){ delete m.rep; res.notes.push('📅 ' + m.home + ' – ' + m.away + ' : joué avec le reste de la J' + m.jn + ', ce n\'est plus marqué « reporté ».'); }
+      else if (hadPin && isFinite(before) && gap > 36 * 36e5 && gap < 120 * 864e5 && !m.rep && !near()){
         m.rep = true;
         res.notes.push('📅 ' + m.home + ' – ' + m.away + ' reporté au ' + dayLabel(d).toLowerCase() + ' à ' + timeLabel(d) + ' : marqué « reporté »' + (m.jn ? ', il reste dans la J' + m.jn : '') + '.');
       }
