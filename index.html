@@ -692,7 +692,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       </div>
       <button class="btn2" id="ghHist" type="button">🕘 Versions précédentes</button>
       <div id="ghHistList"></div>
-      <p class="note" style="margin-top:10px">Version de l'appli : <b>1/1 · 12h00</b></p>
+      <p class="note" style="margin-top:10px">Version de l'appli : <b>2/1 · 16h00</b></p>
     </div>
     <p class="note" style="margin-top:0">Sauvegarde manuelle, au cas où : tous tes matchs, bonus x2 et réglages dans un fichier JKD-SAVE-MMJJHHMM (mois, jour, heure, minute). Exporter ouvre le menu Partager (Drive, mail…). Les clés API ne sont pas incluses.</p>
     <div class="row">
@@ -2201,7 +2201,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
           res.notes.push(m.home + ' – ' + m.away + ' : reçu sous le nom « ' + ev.home_team + ' – ' + ev.away_team + ' », mais pas encore de cote Pinnacle.');
         }
       } else {
-        res.notes.push(m.home + ' – ' + m.away + ' : absent des matchs reçus. Pinnacle ne le propose sans doute pas encore.');
+        res.notes.push(m.home + ' – ' + m.away + ' : absent des matchs reçus. The Odds API ne le fournit pas encore (parfois quelques heures après Pinnacle) : réessaie plus tard.');
       }
     });
 
